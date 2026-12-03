@@ -1,0 +1,379 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
+import { api } from '@/src/api/client';
+import { qk } from '@/src/api/query-keys';
+import type { Job } from '@/src/api/types';
+import { useCapability } from '@/src/auth/store';
+import { AppBar } from '@/src/components/AppBar';
+import { FormStatusBadge, JobStatusBadge } from '@/src/components/Badge';
+import { Button } from '@/src/components/Button';
+import { Card } from '@/src/components/Card';
+import { Screen } from '@/src/components/Screen';
+import { colors, radius, spacing } from '@/src/theme';
+import { confirmAction } from '@/src/utils/confirm';
+import { formatDate, formatDayLabel, formatTime } from '@/src/utils/date';
+import { priorityColor, SERVICE_TYPE } from '@/src/utils/labels';
+
+export default function JobDetailScreen() {
+  const params = useLocalSearchParams();
+  const rawId = params.id;
+  const id = Number(Array.isArray(rawId) ? rawId[0] : rawId);
+  const canExecute = useCapability('jobs.execute');
+  const queryClient = useQueryClient();
+
+  const { data: job, isLoading, isError, error } = useQuery({
+    queryKey: qk.job(id),
+    queryFn: () => api.getJob(id),
+    enabled: Number.isFinite(id),
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: (action: 'start' | 'done' | 'cancel') => api.updateJobStatus(id, action),
+    onSuccess: (_updated, action) => {
+      void queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      void queryClient.invalidateQueries({ queryKey: qk.job(id) });
+      void queryClient.invalidateQueries({ queryKey: ['forms'] });
+      if (action === 'done') {
+        Alert.alert('Tamamlandı', 'İş başarıyla bitirildi.');
+      }
+    },
+    onError: (caught) => {
+      Alert.alert('Hata', caught instanceof Error ? caught.message : 'İşlem yapılamadı.');
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <Screen edges={['top', 'bottom', 'left', 'right']}>
+        <AppBar title="İş" />
+        <View style={styles.center}>
+          <ActivityIndicator color={colors.primary} />
+        </View>
+      </Screen>
+    );
+  }
+
+  if (isError || !job) {
+    return (
+      <Screen edges={['top', 'bottom', 'left', 'right']}>
+        <AppBar title="İş" />
+        <View style={styles.center}>
+          <Text style={styles.errorTitle}>İş yüklenemedi</Text>
+          <Text style={styles.errorText}>
+            {error instanceof Error ? error.message : 'Kayıt bulunamadı.'}
+          </Text>
+          <Button title="Geri dön" variant="secondary" onPress={() => router.back()} />
+        </View>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen edges={['top', 'bottom', 'left', 'right']}>
+      <AppBar title={job.name} subtitle={job.subject} />
+
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}>
+        <Card>
+          <View style={styles.rowBetween}>
+            <Text style={styles.subject}>{job.subject}</Text>
+            <JobStatusBadge status={job.status} />
+          </View>
+          <Text style={styles.customer}>{job.customer.name}</Text>
+          <Text style={styles.address}>
+            {job.address.name} · {job.address.street}
+            {'\n'}
+            {job.address.district}/{job.address.city}
+          </Text>
+
+          <View style={styles.actionRow}>
+            {job.customer.phone ? (
+              <Button
+                title="Ara"
+                variant="secondary"
+                onPress={() => void Linking.openURL(`tel:${job.customer.phone}`)}
+                style={styles.flex}
+              />
+            ) : null}
+            <Button
+              title="Yol tarifi"
+              variant="ghost"
+              onPress={() => openMaps(job)}
+              style={styles.flex}
+            />
+          </View>
+        </Card>
+
+        <Card style={styles.section}>
+          <Text style={styles.sectionTitle}>Plan</Text>
+          <InfoRow
+            label="Tarih"
+            value={`${formatDayLabel(job.start_date)} · ${formatTime(job.start_date)}${
+              job.end_date ? ` - ${formatTime(job.end_date)}` : ''
+            }`}
+          />
+          <InfoRow label="Ekip" value={job.team.name} />
+          <InfoRow label="Öncelik" value={priorityLabel(job.priority)} valueColor={priorityColor(job.priority)} />
+          <InfoRow label="Oluşturma" value={formatDate(job.write_date)} />
+        </Card>
+
+        {job.description ? (
+          <Card style={styles.section}>
+            <Text style={styles.sectionTitle}>Açıklama</Text>
+            <Text style={styles.description}>{job.description}</Text>
+          </Card>
+        ) : null}
+
+        <Card style={styles.section}>
+          <View style={styles.rowBetween}>
+            <Text style={styles.sectionTitle}>Formlar</Text>
+            <Text style={styles.count}>{job.forms.length}</Text>
+          </View>
+
+          {job.forms.length === 0 ? (
+            <Text style={styles.emptyText}>Bu işe bağlı form yok.</Text>
+          ) : (
+            job.forms.map((form) => (
+              <Pressable
+                key={form.id}
+                onPress={() =>
+                  router.push({ pathname: '/form/[id]', params: { id: String(form.id) } })
+                }
+                style={styles.formRow}>
+                <View style={styles.flex}>
+                  <Text style={styles.formName}>{form.name}</Text>
+                  <Text style={styles.formType}>{SERVICE_TYPE[form.service_type]}</Text>
+                </View>
+                <FormStatusBadge status={form.status} />
+                <Text style={styles.chevron}>›</Text>
+              </Pressable>
+            ))
+          )}
+        </Card>
+
+        {job.status === 'done' || job.status === 'cancel' ? (
+          <View style={styles.closedBanner}>
+            <Text style={styles.closedText}>
+              Bu iş {job.status === 'done' ? 'tamamlandı' : 'iptal edildi'}.
+            </Text>
+          </View>
+        ) : null}
+      </ScrollView>
+
+      {canExecute && (job.status === 'planned' || job.status === 'progress') ? (
+        <View style={styles.bottomBar}>
+          {job.status === 'planned' ? (
+            <Button
+              title="Servise başla"
+              onPress={() => statusMutation.mutate('start')}
+              loading={statusMutation.isPending}
+            />
+          ) : (
+            <Button
+              title="İşi bitir"
+              onPress={() =>
+                confirmAction(
+                  'İşi bitir',
+                  'Bu işi tamamlandı olarak işaretlemek istiyor musun?',
+                  () => statusMutation.mutate('done'),
+                )
+              }
+              loading={statusMutation.isPending}
+            />
+          )}
+        </View>
+      ) : null}
+    </Screen>
+  );
+}
+
+function InfoRow({
+  label,
+  value,
+  valueColor,
+}: {
+  label: string;
+  value: string;
+  valueColor?: string;
+}) {
+  return (
+    <View style={styles.infoRow}>
+      <Text style={styles.infoLabel}>{label}</Text>
+      <Text style={[styles.infoValue, valueColor ? { color: valueColor } : null]}>{value}</Text>
+    </View>
+  );
+}
+
+function priorityLabel(priority: string): string {
+  switch (priority) {
+    case '3':
+      return 'Acil';
+    case '2':
+      return 'Yüksek';
+    case '1':
+      return 'Normal';
+    default:
+      return 'Düşük';
+  }
+}
+
+function openMaps(job: Job) {
+  const { lat, lng, street, district, city } = job.address;
+  const query =
+    lat != null && lng != null
+      ? `${lat},${lng}`
+      : [street, district, city].filter(Boolean).join(', ');
+  void Linking.openURL(
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`,
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: 120,
+    gap: spacing.md,
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xl,
+    gap: spacing.sm,
+  },
+  rowBetween: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  subject: {
+    flex: 1,
+    fontSize: 20,
+    fontWeight: '800',
+    color: colors.text,
+  },
+  customer: {
+    marginTop: spacing.md,
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  address: {
+    marginTop: 4,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.muted,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+  },
+  flex: {
+    flex: 1,
+  },
+  section: {
+    gap: spacing.sm,
+  },
+  sectionTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.text,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  infoLabel: {
+    fontSize: 13,
+    color: colors.muted,
+  },
+  infoValue: {
+    flexShrink: 1,
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.text,
+    textAlign: 'right',
+  },
+  description: {
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors.text,
+  },
+  count: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.muted,
+  },
+  emptyText: {
+    fontSize: 13,
+    color: colors.muted,
+    paddingVertical: spacing.sm,
+  },
+  formRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  formName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  formType: {
+    fontSize: 12,
+    color: colors.muted,
+  },
+  chevron: {
+    fontSize: 24,
+    color: colors.muted,
+    lineHeight: 24,
+  },
+  closedBanner: {
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    alignItems: 'center',
+  },
+  closedText: {
+    fontSize: 12,
+    color: colors.muted,
+  },
+  bottomBar: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.text,
+  },
+  errorText: {
+    fontSize: 13,
+    color: colors.muted,
+    textAlign: 'center',
+  },
+});

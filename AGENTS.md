@@ -1,0 +1,61 @@
+# Saha Mobil — Agent Notes
+
+Bu proje, Odoo 19 tabanlı saha operasyon backend'i için Expo/React Native mobil istemcisidir.
+
+## Stack
+
+- Expo SDK 58, React Native 0.88, React 19, TypeScript strict.
+- Expo Router (`app/` dizini).
+- TanStack Query (sunucu durumu), Zustand (oturum), react-hook-form/zod (ileride form doğrulama).
+- Mock API: `src/api/mock.ts`; seam: `src/api/client.ts`.
+
+## Yapı
+
+```
+app/                 # Expo Router rotaları (src/app değil)
+  (tabs)/            # İşlerim, Formlarım, Profil
+  job/[id].tsx       # İş detayı
+  form/[id].tsx      # Form detayı
+src/
+  api/               # tipler, mock, query key'leri
+  auth/              # SecureStore + Zustand oturum
+  components/        # ortak UI
+  forms/             # şema tabanlı form renderer
+  theme/             # renkler, boşluklar
+  utils/             # tarih, etiket, onay
+docs/                # mimari, API, yol haritası
+```
+
+## Komutlar
+
+```bash
+npm run start          # Expo dev server
+npm run web            # web önizleme
+npm run typecheck      # tsc --noEmit
+npm run export:web     # statik web bundle (dist/)
+npm run doctor         # expo-doctor
+```
+
+Yeni native paket eklerken `npx expo install <paket>` kullan; sürümü SDK 58'e göre çözer.
+
+## Kurallar
+
+- Ekranlarda doğrudan `fetch` yok; `src/api/client.ts` üzerinden `api` kullan.
+- Sorgu anahtarları `src/api/query-keys.ts` içinde; mutation sonrası ilgili key'leri invalidate et.
+- Türkçe UI; tarihleri `src/utils/date.ts` ile biçimlendir.
+- Formlar şema tabanlıdır (`FormRenderer`); yeni sektör alanları mock şemaya ve ileride API şemasına eklenir.
+- Renkler `src/theme` içinden; ekranlarda sabit hex kullanma.
+- Kritik onaylar için `src/utils/confirm.ts` (web + native uyumlu).
+- `ios/` ve `android/` klasörlerini elle oluşturma; `app.json`/config plugin kullan.
+- Expo Go, native modülleri sınırlı içerir; yeni native modül eklendiğinde development build gerekir.
+
+## Doğrulama
+
+Bitirmeden önce:
+
+```bash
+npm run typecheck
+npm run export:web
+```
+
+Web önizlemede giriş, iş listesi, iş detayı, form doldurma, demo imza ve durum geçişlerini kontrol et.

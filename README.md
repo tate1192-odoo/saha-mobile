@@ -1,2 +1,94 @@
-# saha-mobile
-saha mobile app
+# Saha Mobile
+
+> Odoo 19 tabanlı saha operasyon backend'i için Expo / React Native mobil istemcisi.
+> Durum: **Expo iskeleti hazır; mock API ile çalışıyor.** Gerçek Odoo bağlantısı henüz yok.
+
+## Hızlı başlangıç
+
+```bash
+npm install
+npm run web          # web önizleme
+# veya
+npm run start        # Expo Go / development build
+```
+
+Demo giriş:
+
+| Alan | Değer |
+|---|---|
+| Şirket kodu | `demo` |
+| E-posta | `saha@example.com` |
+| Şifre | `demo` |
+
+veya doğrudan **Demo olarak gir** butonu.
+
+> Bu sürümdeki tüm veriler mock'tur. Gerçek Odoo'ya bağlanmaz; sayfa yenilenince demo verileri sıfırlanır.
+
+## Özellikler
+
+- **Giriş:** tenant kodu + e-posta/şifre; demo giriş; oturum `SecureStore`'da (web'de `localStorage`).
+- **İşlerim:** Bugün / Yaklaşan / Tümü filtreleri, durum rozetleri, öncelik, ekip, adres.
+- **İş detayı:** müşteri, adres, harita/yol tarifi, plan, açıklama, bağlı formlar; **Servise başla** / **İşi bitir**.
+- **Formlarım:** Açık / Tamamlanan / Tümü; form merkezli ve işe bağlı formlar.
+- **Form detayı:** şema tabanlı pest / dezenfeksiyon / yağlı kanal alanları; satır ekleme; demo müşteri/personel imzası; **Kaydet**, **Formu tamamla**, **Formu kapat**.
+- **Profil:** tenant, yetenekler, sürüm, mock API bilgisi, çıkış.
+
+## Ekranlar
+
+> Mock verilerle alınmıştır.
+
+<p>
+  <img src="docs/screenshots/login.png" width="210" alt="Giriş" />
+  <img src="docs/screenshots/jobs.png" width="210" alt="İşlerim" />
+  <img src="docs/screenshots/job-detail.png" width="210" alt="İş detayı" />
+  <img src="docs/screenshots/form-signed.png" width="210" alt="Form ve imza" />
+</p>
+
+## Teknik yapı
+
+```
+app/                 # Expo Router rotaları
+  (tabs)/            # İşlerim, Formlarım, Profil
+  job/[id].tsx       # İş detayı
+  form/[id].tsx      # Form detayı
+src/
+  api/               # tipler, mock API, query key'leri
+  auth/              # SecureStore + Zustand
+  components/        # ortak UI
+  forms/             # şema tabanlı FormRenderer
+  theme/             # renkler, boşluklar
+  utils/             # tarih, etiket, onay
+docs/                # mimari, API, yol haritası, ekran görüntüleri
+```
+
+- **Stack:** Expo SDK 58, React Native 0.88, TypeScript strict, Expo Router, TanStack Query, Zustand.
+- **Mock API:** `src/api/mock.ts`; ekranlar `src/api/client.ts` üzerinden `api` kullanır.
+- **Gerçek API'ye geçiş:** `client.ts` içindeki `mockApi` yerine HTTP implementasyonu; ekranlar değişmez.
+- **Form motoru:** `src/forms/FormRenderer.tsx`; sunucudan gelen şema ile alan üretir.
+- **Auth:** `src/auth/store.ts`; token `SecureStore` (web'de `localStorage`).
+
+## Dokümanlar
+
+| Dosya | İçerik |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | Mobil uygulama mimarisi, offline stratejisi, yetki modeli |
+| [docs/api.md](docs/api.md) | Mobil API sözleşmesi taslağı |
+| [docs/roadmap.md](docs/roadmap.md) | Fazlar ve sonraki adımlar |
+
+## Doğrulama
+
+```bash
+npm run typecheck
+npm run export:web
+npx expo-doctor
+```
+
+Web önizlemede giriş → iş listesi → iş detayı → form → demo imza → tamamla/kapat akışı test edildi.
+
+## Sıradaki adım
+
+1. Odoo tarafındaki mobil API modülünü ve `/api/mobile/v1` sözleşmesini tamamla.
+2. Mock API yerine HTTP istemcisini bağla (login, jobs, forms, sign).
+3. Offline SQLite + outbox + çakışma yönetimini ekle.
+4. Gerçek imza canvas'ı, kamera ve arka plan GPS'i ekle.
+5. EAS Build ile Android/iOS preview build al.
