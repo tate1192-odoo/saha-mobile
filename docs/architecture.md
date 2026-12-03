@@ -50,10 +50,13 @@ src/
 ### Tenant onboarding
 
 1. Kullanıcı uygulamayı açar.
-2. **QR** okutur veya şirket kodu girer.
-3. App tenant URL'sini çözer.
-4. Login → token; `bootstrap` ile yetenekler ve marka bilgisi gelir.
-5. Local SQLite tenant başına ayrı dosyada açılır.
+2. **Sunucu adresi** girilir (`https://...`).
+3. **Veritabanı** seçilir/listelenir; liste kapalıysa elle girilir.
+4. **Kullanıcı adı + şifre** ile giriş yapılır.
+5. Login → token; `bootstrap` ile yetenekler ve marka bilgisi gelir.
+6. Local SQLite tenant başına ayrı dosyada açılır.
+
+Alternatif: QR/tenant kodu ile URL ve DB otomatik çözülebilir.
 
 ### Çok tenant davranışı
 

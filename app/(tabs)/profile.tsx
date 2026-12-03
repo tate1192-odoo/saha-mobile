@@ -74,6 +74,16 @@ export default function ProfileScreen() {
             <Text style={styles.kvLabel}>Ad</Text>
             <Text style={styles.kvValue}>{tenant?.name ?? '—'}</Text>
           </View>
+          <View style={styles.kvRow}>
+            <Text style={styles.kvLabel}>Sunucu</Text>
+            <Text style={styles.kvValue} numberOfLines={1}>
+              {tenant?.serverUrl ?? '—'}
+            </Text>
+          </View>
+          <View style={styles.kvRow}>
+            <Text style={styles.kvLabel}>Veritabanı</Text>
+            <Text style={styles.kvValue}>{tenant?.database ?? '—'}</Text>
+          </View>
         </Card>
 
         <Card style={styles.section}>

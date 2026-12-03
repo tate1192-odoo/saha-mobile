@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   closeForm,
   completeForm,
+  listDatabases,
   login,
   resetMockState,
   saveForm,
@@ -15,10 +16,20 @@ describe('mock API state machine', () => {
     resetMockState();
   });
 
-  it('rejects an unknown tenant code', async () => {
+  it('rejects an invalid server URL', async () => {
     await expect(
-      login({ tenantCode: 'bilinmeyen', email: 'a@example.com', password: 'x' }),
-    ).rejects.toThrow(/Demo tenant kodu/);
+      login({
+        serverUrl: 'not-a-url',
+        database: 'demo',
+        email: 'a@example.com',
+        password: 'x',
+      }),
+    ).rejects.toThrow(/sunucu adresi/);
+  });
+
+  it('lists databases for a valid server URL', async () => {
+    const databases = await listDatabases('https://musteri-a.example.com');
+    expect(databases).toEqual(['musteri_a', 'musteri_b', 'demo']);
   });
 
   it('moves a planned job to progress', async () => {
