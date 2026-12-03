@@ -120,6 +120,7 @@ Sunucu her istekte yetkiyi yeniden doğrular.
 - `expected_write_date` ile çakışma; `409` + sunucu kaydı.
 - `updated_since` ile delta çekme.
 - Fotoğraflar cihazda sıkıştırılır (~300 KB hedef).
+- Önbellek/kuyruk düz metindir; logout temizliği, cihaz disk şifrelemesi ve KVKK aydınlatması ile birlikte değerlendirilmelidir.
 
 ## 8. Medya, GPS, push
 
