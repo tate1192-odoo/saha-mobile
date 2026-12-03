@@ -25,21 +25,29 @@ interface Props {
   disabled?: boolean;
 }
 
-function usePhotoUri(photo: FormPhoto): string | null {
+function usePhotoUri(photo: FormPhoto): {
+  uri: string | null;
+  loading: boolean;
+} {
   const [uri, setUri] = useState<string | null>(photo.data_url ?? null);
+  const [loading, setLoading] = useState(!photo.data_url);
 
   useEffect(() => {
     let active = true;
     if (photo.data_url) {
       setUri(photo.data_url);
+      setLoading(false);
       return () => {
         active = false;
       };
     }
 
     setUri(null);
+    setLoading(true);
     void readBlob(photo.id).then((value) => {
-      if (active) setUri(value);
+      if (!active) return;
+      setUri(value);
+      setLoading(false);
     });
 
     return () => {
@@ -47,7 +55,7 @@ function usePhotoUri(photo: FormPhoto): string | null {
     };
   }, [photo.data_url, photo.id]);
 
-  return uri;
+  return { uri, loading };
 }
 
 function PhotoThumb({
@@ -59,7 +67,7 @@ function PhotoThumb({
 }) {
   const { isDark } = useTheme();
   const styles = isDark ? darkStyles : lightStyles;
-  const uri = usePhotoUri(photo);
+  const { uri, loading } = usePhotoUri(photo);
 
   return (
     <Pressable
@@ -67,10 +75,12 @@ function PhotoThumb({
       accessibilityLabel={photo.name}
       onPress={() => onPress(photo)}
       style={styles.thumbWrap}>
-      {uri ? (
+      {loading ? (
+        <ActivityIndicator color={styles.thumbHint.color} />
+      ) : uri ? (
         <Image source={{ uri }} style={styles.thumb} />
       ) : (
-        <ActivityIndicator color={styles.thumbHint.color} />
+        <Text style={styles.thumbMissing}>—</Text>
       )}
     </Pressable>
   );
@@ -202,6 +212,10 @@ const createStyles = (colors: AppColors) =>
       height: '100%',
     },
     thumbHint: {
+      color: colors.muted,
+    },
+    thumbMissing: {
+      fontSize: 18,
       color: colors.muted,
     },
     limit: {

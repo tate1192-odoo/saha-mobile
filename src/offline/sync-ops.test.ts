@@ -37,6 +37,7 @@ function makeDeps(overrides: Partial<SyncDeps> = {}): SyncDeps {
     cacheForm: vi.fn(async () => undefined),
     cacheJob: vi.fn(async () => undefined),
     readBlob: vi.fn(async () => 'data:image/jpeg;base64,abc'),
+    releaseFormBlobs: vi.fn(async () => undefined),
     warn: vi.fn(),
     ...overrides,
   };
@@ -79,6 +80,52 @@ describe('sync operations', () => {
     await expect(processOperation(photoOperation, deps)).rejects.toThrow(
       /Sunucu reddetti/,
     );
+  });
+
+  it('releases the form blobs after a successful close', async () => {
+    const deps = makeDeps();
+    (
+      deps.api.closeForm as unknown as {
+        mockResolvedValue: (value: unknown) => void;
+      }
+    ).mockResolvedValue({ ...form, status: 'done' });
+
+    await processOperation(
+      {
+        id: 'close-1',
+        type: 'form.close',
+        formId: 55,
+        createdAt: new Date().toISOString(),
+      },
+      deps,
+    );
+
+    expect(deps.releaseFormBlobs).toHaveBeenCalledWith(55);
+  });
+
+  it('keeps blobs when the close response cannot be cached', async () => {
+    const deps = makeDeps({
+      cacheForm: vi.fn(async () => {
+        throw new Error('quota');
+      }),
+    });
+    (
+      deps.api.closeForm as unknown as {
+        mockResolvedValue: (value: unknown) => void;
+      }
+    ).mockResolvedValue({ ...form, status: 'done' });
+
+    await processOperation(
+      {
+        id: 'close-1',
+        type: 'form.close',
+        formId: 55,
+        createdAt: new Date().toISOString(),
+      },
+      deps,
+    );
+
+    expect(deps.releaseFormBlobs).not.toHaveBeenCalled();
   });
 
   it('swallows cache errors after a successful job status update', async () => {
