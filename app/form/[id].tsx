@@ -22,13 +22,17 @@ import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
 import { Screen } from '@/src/components/Screen';
 import { FormRenderer } from '@/src/forms/FormRenderer';
-import { colors, spacing } from '@/src/theme';
+import { AppColors, darkColors, lightColors, spacing } from '@/src/theme';
+import { useTheme } from '@/src/theme/ThemeProvider';
 import { confirmAction } from '@/src/utils/confirm';
 import { formatDateTime } from '@/src/utils/date';
 import { SERVICE_TYPE } from '@/src/utils/labels';
 import { showMessage } from '@/src/utils/message';
 
 export default function FormDetailScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
+
   const params = useLocalSearchParams();
   const rawId = params.id;
   const id = Number(Array.isArray(rawId) ? rawId[0] : rawId);
@@ -254,7 +258,7 @@ export default function FormDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   flex: {
     flex: 1,
   },
@@ -352,3 +356,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+
+const lightStyles = createStyles(lightColors);
+const darkStyles = createStyles(darkColors);

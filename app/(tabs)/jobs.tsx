@@ -19,7 +19,8 @@ import { EmptyState } from '@/src/components/EmptyState';
 import { FilterChips } from '@/src/components/FilterChips';
 import { JobCard } from '@/src/components/JobCard';
 import { Screen } from '@/src/components/Screen';
-import { colors, spacing } from '@/src/theme';
+import { AppColors, darkColors, lightColors, spacing } from '@/src/theme';
+import { useTheme } from '@/src/theme/ThemeProvider';
 
 const FILTERS: { value: JobFilter; label: string }[] = [
   { value: 'today', label: 'Bugün' },
@@ -28,6 +29,9 @@ const FILTERS: { value: JobFilter; label: string }[] = [
 ];
 
 export default function JobsScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
+
   const [filter, setFilter] = useState<JobFilter>('today');
   const user = useAuthStore((state) => state.user);
   const tenant = useAuthStore((state) => state.tenant);
@@ -107,10 +111,10 @@ export default function JobsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   content: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxl,
+    paddingBottom: 96,
   },
   header: {
     paddingTop: spacing.sm,
@@ -146,3 +150,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
 });
+
+const lightStyles = createStyles(lightColors);
+const darkStyles = createStyles(darkColors);

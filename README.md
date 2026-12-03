@@ -35,6 +35,7 @@ veya doğrudan **Demo olarak gir** butonu.
 - **Formlarım:** Açık / Tamamlanan / Tümü; form merkezli ve işe bağlı formlar.
 - **Form detayı:** şema tabanlı pest / dezenfeksiyon / yağlı kanal alanları; satır ekleme; demo müşteri/personel imzası; **Kaydet**, **Formu tamamla**, **Formu kapat**.
 - **Profil:** tenant, yetenekler, sürüm, mock API bilgisi, çıkış.
+- **Karanlık mod:** sistem temasını izler veya Profil’den **Sistem / Açık / Koyu** seçilir; seçim hatırlanır.
 
 ## Ekranlar
 
@@ -45,6 +46,15 @@ veya doğrudan **Demo olarak gir** butonu.
   <img src="docs/screenshots/jobs.png" width="210" alt="İşlerim" />
   <img src="docs/screenshots/job-detail.png" width="210" alt="İş detayı" />
   <img src="docs/screenshots/form-signed.png" width="210" alt="Form ve imza" />
+</p>
+
+Koyu tema:
+
+<p>
+  <img src="docs/screenshots/dark-login.png" width="210" alt="Koyu giriş" />
+  <img src="docs/screenshots/dark-jobs.png" width="210" alt="Koyu işler" />
+  <img src="docs/screenshots/dark-job-detail.png" width="210" alt="Koyu iş detayı" />
+  <img src="docs/screenshots/dark-form-detail.png" width="210" alt="Koyu form" />
 </p>
 
 ## Teknik yapı

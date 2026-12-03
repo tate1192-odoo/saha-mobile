@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { FormSummary } from '@/src/api/types';
-import { colors, spacing } from '@/src/theme';
+import { AppColors, darkColors, lightColors, spacing } from '@/src/theme';
+import { useTheme } from '@/src/theme/ThemeProvider';
 import { formatRelative } from '@/src/utils/date';
 import { SERVICE_TYPE } from '@/src/utils/labels';
 import { FormStatusBadge } from './Badge';
@@ -12,6 +13,9 @@ interface Props {
 }
 
 export function FormCard({ form, onPress }: Props) {
+  const { isDark } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
+
   return (
     <Card onPress={onPress}>
       <View style={styles.topRow}>
@@ -36,49 +40,53 @@ export function FormCard({ form, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  typeChip: {
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 4,
-    borderRadius: 6,
-    backgroundColor: colors.background,
-  },
-  typeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.primaryDark,
-  },
-  customer: {
-    marginTop: spacing.md,
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  name: {
-    marginTop: 2,
-    fontSize: 12,
-    color: colors.muted,
-  },
-  bottomRow: {
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  meta: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.muted,
-  },
-  signed: {
-    color: colors.success,
-  },
-});
+const createStyles = (colors: AppColors) =>
+  StyleSheet.create({
+    topRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+    },
+    typeChip: {
+      paddingHorizontal: spacing.sm + 2,
+      paddingVertical: 4,
+      borderRadius: 6,
+      backgroundColor: colors.surfaceAlt,
+    },
+    typeText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.primaryDark,
+    },
+    customer: {
+      marginTop: spacing.md,
+      fontSize: 16,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    name: {
+      marginTop: 2,
+      fontSize: 12,
+      color: colors.muted,
+    },
+    bottomRow: {
+      marginTop: spacing.md,
+      paddingTop: spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+    },
+    meta: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.muted,
+    },
+    signed: {
+      color: colors.success,
+    },
+  });
+
+const lightStyles = createStyles(lightColors);
+const darkStyles = createStyles(darkColors);

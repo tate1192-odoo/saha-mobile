@@ -15,7 +15,8 @@ import { Button } from '@/src/components/Button';
 import { Field, Input } from '@/src/components/Field';
 import { useAuthStore } from '@/src/auth/store';
 import { DEMO_MODE } from '@/src/config';
-import { colors, radius, shadow, spacing } from '@/src/theme';
+import { AppColors, darkColors, lightColors, radius, shadow, spacing } from '@/src/theme';
+import { useTheme } from '@/src/theme/ThemeProvider';
 
 export default function LoginScreen() {
   const token = useAuthStore((state) => state.token);
@@ -24,6 +25,8 @@ export default function LoginScreen() {
   const [tenantCode, setTenantCode] = useState(DEMO_MODE ? 'musteri-a' : '');
   const [email, setEmail] = useState(DEMO_MODE ? 'saha@example.com' : '');
   const [password, setPassword] = useState(DEMO_MODE ? 'demo' : '');
+  const { colors, isDark } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -130,7 +133,7 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -209,3 +212,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+
+const lightStyles = createStyles(lightColors);
+const darkStyles = createStyles(darkColors);

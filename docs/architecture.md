@@ -130,14 +130,23 @@ Sunucu her istekte yetkiyi yeniden doğrular.
 - DB portu dışarı kapalı; tenant DB user'ı en az yetki.
 - KVKK: konum/fotoğraf için aydınlatma, saklama, silme.
 
-## 10. Dağıtım
+## 10. Tema (açık/koyu)
+
+- `src/theme/index.ts` iki palet: `lightColors` / `darkColors`.
+- `src/theme/ThemeProvider.tsx` → `AppThemeProvider` + `useTheme()`.
+- Mod: `system | light | dark`; seçim `SecureStore` (web’de `localStorage`) ile kalıcı.
+- `app.json` → `userInterfaceStyle: "automatic"`; splash için koyu varyant.
+- Bileşenler statik renk yerine `useTheme()` + `lightStyles/darkStyles` kullanır.
+- Profil ekranında **Sistem / Açık / Koyu** seçimi.
+
+## 11. Dağıtım
 
 - **Android:** EAS Build → AAB → Google Play (iç/closed testing).
 - **iOS:** EAS Build → IPA → App Store Connect/TestFlight; uzun vadede unlisted/public App Store.
 - **Güncelleme:** EAS Update (JS) + mağaza sürümü (native).
 - **Sürüm uyumluluğu:** `min_app_version` ile zorunlu güncelleme; API `v1` sabit.
 
-## 11. Sıradaki adımlar
+## 12. Sıradaki adımlar
 
 1. Gerçek API istemcisi (`login`, `jobs`, `forms`, `sign`).
 2. SQLite + outbox + çakışma yönetimi.

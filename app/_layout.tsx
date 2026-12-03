@@ -1,12 +1,12 @@
-import { useEffect } from 'react';
-import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { useEffect, useMemo } from 'react';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import 'react-native-reanimated';
 
 import { useAuthStore } from '@/src/auth/store';
-import { colors } from '@/src/theme';
+import { AppThemeProvider, useTheme } from '@/src/theme/ThemeProvider';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -19,19 +19,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-
-const navigationTheme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: colors.primary,
-    background: colors.background,
-    card: colors.surface,
-    text: colors.text,
-    border: colors.border,
-    notification: colors.accent,
-  },
-};
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -53,23 +40,45 @@ export default function RootLayout() {
     }
   }, [hydrated]);
 
-  if (!hydrated) return null;
-
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider value={navigationTheme}>
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="login" options={{ animation: 'fade' }} />
-          <Stack.Screen name="job/[id]" />
-          <Stack.Screen name="form/[id]" />
-        </Stack>
-      </ThemeProvider>
+      <AppThemeProvider>{hydrated ? <RootNavigator /> : null}</AppThemeProvider>
     </QueryClientProvider>
+  );
+}
+
+function RootNavigator() {
+  const { colors, isDark } = useTheme();
+
+  const navigationTheme = useMemo(() => {
+    const base = isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: colors.primary,
+        background: colors.background,
+        card: colors.surface,
+        text: colors.text,
+        border: colors.border,
+        notification: colors.accent,
+      },
+    };
+  }, [colors, isDark]);
+
+  return (
+    <NavigationThemeProvider value={navigationTheme}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="login" options={{ animation: 'fade' }} />
+        <Stack.Screen name="job/[id]" />
+        <Stack.Screen name="form/[id]" />
+      </Stack>
+    </NavigationThemeProvider>
   );
 }
