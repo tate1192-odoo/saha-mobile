@@ -57,6 +57,12 @@ Koyu tema:
   <img src="docs/screenshots/dark-form-detail.png" width="210" alt="Koyu form" />
 </p>
 
+<p>
+  <img src="docs/screenshots/dark-profile.png" width="210" alt="Koyu profil" />
+  <img src="docs/screenshots/dark-profile-bottom.png" width="210" alt="Koyu profil alt" />
+  <img src="docs/screenshots/dark-form-close.png" width="210" alt="Koyu form kapat" />
+</p>
+
 ## Teknik yapı
 
 ```
@@ -101,6 +107,10 @@ Web önizlemede giriş → iş listesi → iş detayı → form → demo imza �
 
 `app.json` içinde `web.output: "single"` (SPA) kullanılır. Statik sunucuda tüm rotalar
 `index.html`'e fallback edilmelidir; aksi halde `/jobs` gibi adresler doğrudan açıldığında 404 döner.
+
+`npm run export:web`, çıktıyı `scripts/patch-web-html.mjs` ile yamalar: `lang="tr"`, koyu tema
+ilk boyama arka planı, `theme-color` ve `overscroll-behavior`. Doğrudan `npx expo export` kullanırsan
+ardından `node scripts/patch-web-html.mjs` çalıştır.
 
 - `npx serve dist -s`
 - Nginx: `try_files $uri $uri/ /index.html;`

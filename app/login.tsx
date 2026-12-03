@@ -200,7 +200,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   error: {
     fontSize: 13,
-    color: colors.danger,
+    color: colors.dangerText,
     backgroundColor: colors.dangerSoft,
     padding: spacing.md,
     borderRadius: radius.md,

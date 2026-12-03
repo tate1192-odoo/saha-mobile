@@ -12,7 +12,7 @@ function createPalette(colors: AppColors): Record<Variant, { background: string;
     info: { background: colors.infoSoft, foreground: colors.info },
     warning: { background: colors.warningSoft, foreground: colors.warning },
     success: { background: colors.successSoft, foreground: colors.success },
-    danger: { background: colors.dangerSoft, foreground: colors.danger },
+    danger: { background: colors.dangerSoft, foreground: colors.dangerText },
     primary: { background: colors.primarySoft, foreground: colors.primaryDark },
   };
 }

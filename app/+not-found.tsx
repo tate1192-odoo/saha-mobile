@@ -44,7 +44,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     marginTop: spacing.md,
     fontSize: 14,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.primaryDark,
   },
 });
 

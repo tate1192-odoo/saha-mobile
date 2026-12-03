@@ -34,12 +34,6 @@ export default function RootLayout() {
     void hydrate();
   }, [hydrate]);
 
-  useEffect(() => {
-    if (hydrated) {
-      void SplashScreen.hideAsync();
-    }
-  }, [hydrated]);
-
   return (
     <QueryClientProvider client={queryClient}>
       <AppThemeProvider>{hydrated ? <RootNavigator /> : null}</AppThemeProvider>
@@ -48,7 +42,13 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { colors, isDark } = useTheme();
+  const { colors, isDark, ready } = useTheme();
+
+  useEffect(() => {
+    if (ready) {
+      void SplashScreen.hideAsync();
+    }
+  }, [ready]);
 
   const navigationTheme = useMemo(() => {
     const base = isDark ? DarkTheme : DefaultTheme;
@@ -65,6 +65,8 @@ function RootNavigator() {
       },
     };
   }, [colors, isDark]);
+
+  if (!ready) return null;
 
   return (
     <NavigationThemeProvider value={navigationTheme}>

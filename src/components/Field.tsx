@@ -51,7 +51,7 @@ const createStyles = (colors: AppColors) =>
       color: colors.text,
     },
     required: {
-      color: colors.danger,
+      color: colors.dangerText,
     },
     help: {
       fontSize: 11,

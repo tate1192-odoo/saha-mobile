@@ -114,7 +114,7 @@ export default function FormDetailScreen() {
       <Screen edges={['top', 'bottom', 'left', 'right']}>
         <AppBar title="Form" />
         <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
+          <ActivityIndicator color={colors.primaryDark} />
         </View>
       </Screen>
     );
@@ -311,11 +311,11 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   link: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.primaryDark,
   },
   chevron: {
     fontSize: 22,
-    color: colors.primary,
+    color: colors.primaryDark,
   },
   noJob: {
     marginTop: spacing.md,

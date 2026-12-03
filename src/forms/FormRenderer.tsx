@@ -305,7 +305,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.text,
   },
   required: {
-    color: colors.danger,
+    color: colors.dangerText,
   },
   help: {
     fontSize: 11,
@@ -421,7 +421,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   removeText: {
     fontSize: 20,
-    color: colors.danger,
+    color: colors.dangerText,
     lineHeight: 22,
   },
   addLine: {
@@ -431,7 +431,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   addLineText: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.primaryDark,
   },
   signatureBox: {
     minHeight: 84,
@@ -470,7 +470,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   demoButtonText: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.primaryDark,
   },
 });
 

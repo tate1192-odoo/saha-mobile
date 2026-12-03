@@ -117,6 +117,9 @@ export default function ProfileScreen() {
               return (
                 <Pressable
                   key={option.value}
+                  accessibilityRole="radio"
+                  accessibilityLabel={option.label}
+                  accessibilityState={{ selected: active }}
                   onPress={() => setMode(option.value)}
                   style={[styles.modeChip, active ? styles.modeChipActive : null]}>
                   <Text style={[styles.modeText, active ? styles.modeTextActive : null]}>
@@ -162,7 +165,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 1,
     textTransform: 'uppercase',
-    color: colors.primary,
+    color: colors.primaryDark,
   },
   title: {
     fontSize: 26,

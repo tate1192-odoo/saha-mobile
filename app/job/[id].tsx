@@ -62,7 +62,7 @@ export default function JobDetailScreen() {
       <Screen edges={['top', 'bottom', 'left', 'right']}>
         <AppBar title="İş" />
         <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
+          <ActivityIndicator color={colors.primaryDark} />
         </View>
       </Screen>
     );

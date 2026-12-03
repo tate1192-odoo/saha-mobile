@@ -42,7 +42,7 @@ export default function FormsScreen() {
     return (
       <Screen>
         <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
+          <ActivityIndicator color={colors.primaryDark} />
         </View>
       </Screen>
     );
@@ -74,7 +74,7 @@ export default function FormsScreen() {
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}
-            tintColor={colors.primary}
+            tintColor={colors.primaryDark}
             onRefresh={() => void refetch()}
           />
         }
@@ -121,7 +121,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 1,
     textTransform: 'uppercase',
-    color: colors.primary,
+    color: colors.primaryDark,
   },
   title: {
     fontSize: 26,

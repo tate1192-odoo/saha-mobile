@@ -135,9 +135,10 @@ Sunucu her istekte yetkiyi yeniden doğrular.
 - `src/theme/index.ts` iki palet: `lightColors` / `darkColors`.
 - `src/theme/ThemeProvider.tsx` → `AppThemeProvider` + `useTheme()`.
 - Mod: `system | light | dark`; seçim `SecureStore` (web’de `localStorage`) ile kalıcı.
-- `app.json` → `userInterfaceStyle: "automatic"`; splash için koyu varyant.
+- `app.json` → `userInterfaceStyle: "automatic"`; Android için `expo-system-ui`; splash koyu varyant.
 - Bileşenler statik renk yerine `useTheme()` + `lightStyles/darkStyles` kullanır.
 - Profil ekranında **Sistem / Açık / Koyu** seçimi.
+- Web `single` export sonrası `scripts/patch-web-html.mjs` ilk boyama/overscroll arka planını yamalar.
 
 ## 11. Dağıtım
 

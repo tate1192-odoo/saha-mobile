@@ -26,7 +26,7 @@ export const SERVICE_TYPE: Record<ServiceType, string> = {
 export function priorityColor(priority: string, colors: AppColors): string {
   switch (priority) {
     case '3':
-      return colors.danger;
+      return colors.dangerText;
     case '2':
       return colors.warning;
     case '1':

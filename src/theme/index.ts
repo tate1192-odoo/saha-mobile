@@ -19,6 +19,7 @@ export interface AppColors {
   warningSoft: string;
   danger: string;
   dangerSoft: string;
+  dangerText: string;
   info: string;
   infoSoft: string;
   white: string;
@@ -39,7 +40,7 @@ export const lightColors: AppColors = {
   surface: '#FFFFFF',
   surfaceAlt: '#F8FAFC',
   text: '#0F172A',
-  muted: '#64748B',
+  muted: '#5B6B82',
   border: '#E2E8F0',
   success: '#15803D',
   successSoft: '#DCFCE7',
@@ -47,6 +48,7 @@ export const lightColors: AppColors = {
   warningSoft: '#FEF3C7',
   danger: '#B91C1C',
   dangerSoft: '#FEE2E2',
+  dangerText: '#B91C1C',
   info: '#1D4ED8',
   infoSoft: '#DBEAFE',
   white: '#FFFFFF',
@@ -58,7 +60,7 @@ export const lightColors: AppColors = {
 };
 
 export const darkColors: AppColors = {
-  primary: '#0D9488',
+  primary: '#0F766E',
   primaryDark: '#5EEAD4',
   primarySoft: '#134E4A',
   onPrimary: '#FFFFFF',
@@ -73,8 +75,9 @@ export const darkColors: AppColors = {
   successSoft: '#14532D',
   warning: '#FBBF24',
   warningSoft: '#78350F',
-  danger: '#F87171',
+  danger: '#B91C1C',
   dangerSoft: '#7F1D1D',
+  dangerText: '#F87171',
   info: '#60A5FA',
   infoSoft: '#1E3A8A',
   white: '#FFFFFF',
