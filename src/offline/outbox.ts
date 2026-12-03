@@ -1,5 +1,6 @@
 import type { FormPhoto, FormValue, GeoPoint } from '@/src/api/types';
 import { getLocal, setLocal } from '@/src/storage/local';
+import { deleteBlob } from './blobs';
 import { outboxKey } from './keys';
 import { getOfflineScope } from './scope';
 
@@ -92,10 +93,22 @@ export function enqueueOperation(operation: OutboxOperation): Promise<void> {
   });
 }
 
+async function discardBlobs(items: OutboxOperation[]): Promise<void> {
+  await Promise.all(
+    items.map((item) =>
+      item.type === 'form.photo'
+        ? deleteBlob(item.photo.id).catch(() => undefined)
+        : Promise.resolve(),
+    ),
+  );
+}
+
 export function removeOperation(id: string): Promise<void> {
-  return mutate((items) => {
+  return mutate(async (items) => {
     const index = items.findIndex((item) => item.id === id);
-    if (index >= 0) items.splice(index, 1);
+    if (index < 0) return;
+    const [removed] = items.splice(index, 1);
+    await discardBlobs([removed]);
   });
 }
 
@@ -136,14 +149,17 @@ export function retryFailedOperations(): Promise<void> {
 }
 
 export function clearFailedOperations(): Promise<void> {
-  return mutate((items) => {
+  return mutate(async (items) => {
+    const failed = items.filter((item) => item.failed);
     const remaining = items.filter((item) => !item.failed);
     items.splice(0, items.length, ...remaining);
+    await discardBlobs(failed);
   });
 }
 
 export function clearOutbox(): Promise<void> {
-  return mutate((items) => {
-    items.splice(0, items.length);
+  return mutate(async (items) => {
+    const removed = items.splice(0, items.length);
+    await discardBlobs(removed);
   });
 }
