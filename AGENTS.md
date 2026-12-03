@@ -33,6 +33,7 @@ npm run start          # Expo dev server
 npm run web            # web önizleme
 npm run typecheck      # tsc --noEmit
 npm test               # vitest (mock state machine)
+npm run ci             # typecheck + test + web export
 npm run export:web     # statik web bundle (dist/)
 npm run doctor         # expo-doctor
 ```

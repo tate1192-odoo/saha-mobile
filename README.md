@@ -81,9 +81,7 @@ docs/                # mimari, API, yol haritası, ekran görüntüleri
 ## Doğrulama
 
 ```bash
-npm run typecheck
-npm test
-npm run export:web
+npm run ci          # typecheck + unit tests + web export
 npx expo-doctor
 ```
 

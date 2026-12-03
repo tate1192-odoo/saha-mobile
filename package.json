@@ -41,6 +41,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "ci": "npm run typecheck && npm test && npm run export:web",
     "export:web": "expo export --platform web",
     "doctor": "npx expo-doctor"
   },
