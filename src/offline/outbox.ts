@@ -104,11 +104,9 @@ async function discardBlobs(items: OutboxOperation[]): Promise<void> {
 }
 
 export function removeOperation(id: string): Promise<void> {
-  return mutate(async (items) => {
+  return mutate((items) => {
     const index = items.findIndex((item) => item.id === id);
-    if (index < 0) return;
-    const [removed] = items.splice(index, 1);
-    await discardBlobs([removed]);
+    if (index >= 0) items.splice(index, 1);
   });
 }
 

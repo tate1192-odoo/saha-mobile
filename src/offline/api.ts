@@ -279,13 +279,30 @@ export const offlineApi = {
       );
     }
 
+    if (photo.data_url) {
+      try {
+        // Keep the bytes once; cache records only reference this blob.
+        await saveBlob(photo.id, photo.data_url);
+      } catch (error) {
+        throw storageFullError(error) ?? error;
+      }
+    }
+
     if (await isOnline()) {
       try {
         const form = await rawApi.addFormPhoto(id, photo);
-        await cacheForm(form);
+        try {
+          await cacheForm(form);
+        } catch (error) {
+          // The server accepted the photo; do not turn it into a failure.
+          console.warn('[offline] photo cached without bytes', error);
+        }
         return form;
       } catch (error) {
         if (!isNetworkError(error)) {
+          if (photo.data_url) {
+            await deleteBlob(photo.id).catch(() => undefined);
+          }
           throw storageFullError(error) ?? error;
         }
       }
@@ -293,12 +310,6 @@ export const offlineApi = {
 
     if (!photo.data_url) {
       throw new Error('Fotoğraf verisi eksik. Tekrar çekmeyi deneyin.');
-    }
-
-    try {
-      await saveBlob(photo.id, photo.data_url);
-    } catch (error) {
-      throw storageFullError(error) ?? error;
     }
 
     const operation: OutboxOperation = {
