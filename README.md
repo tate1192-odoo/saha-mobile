@@ -32,12 +32,12 @@ veya doğrudan **Demo olarak gir** butonu.
 
 - **Giriş:** sunucu adresi → veritabanı → kullanıcı/şifre; demo giriş; oturum `SecureStore`'da (web'de `localStorage`).
 - **İşlerim:** Bugün / Yaklaşan / Tümü filtreleri, durum rozetleri, öncelik, ekip, adres.
-- **İş detayı:** müşteri, adres, harita/yol tarifi, plan, açıklama, bağlı formlar; **Servise başla** / **İşi bitir**.
+- **İş detayı:** müşteri, adres, harita/yol tarifi, plan, açıklama, bağlı formlar; cihazdan konum alma; **Servise başla** / **İşi bitir**.
 - **Formlarım:** Açık / Tamamlanan / Tümü; form merkezli ve işe bağlı formlar.
-- **Form detayı:** şema tabanlı pest / dezenfeksiyon / yağlı kanal alanları; satır ekleme; demo müşteri/personel imzası; **Kaydet**, **Formu tamamla**, **Formu kapat**.
+- **Form detayı:** şema tabanlı pest / dezenfeksiyon / yağlı kanal alanları; satır ekleme; cihazda çizilen müşteri/personel imzası (PNG); kamera/galeriden fotoğraf; **Kaydet**, **Formu tamamla**, **Formu kapat**.
 - **Profil:** tenant, yetenekler, sürüm, mock API bilgisi, çıkış.
 - **Karanlık mod:** sistem temasını izler veya Profil’den **Sistem / Açık / Koyu** seçilir; seçim hatırlanır.
-- **Offline:** kullanıcı/tenant kapsamlı önbellek (native SQLite, web localStorage); logout’ta temizlenir. Durum/form/imza işlemleri outbox’a alınır; bağlantı gelince otomatik senkronize olur. Kalıcı hatalar ayrı “başarısız” listesine düşer; Tekrar dene/Temizle.
+- **Offline:** kullanıcı/tenant kapsamlı önbellek (native SQLite, web localStorage); logout’ta temizlenir. Durum/form/imza/fotoğraf/konum işlemleri outbox’a alınır; bağlantı gelince otomatik senkronize olur. Kalıcı hatalar ayrı “başarısız” listesine düşer; Tekrar dene/Temizle.
 
 ## Ekranlar
 
@@ -56,6 +56,14 @@ Giriş akışı (URL → veritabanı → kimlik bilgileri):
   <img src="docs/screenshots/login.png" width="210" alt="Sunucu" />
   <img src="docs/screenshots/login-database.png" width="210" alt="Veritabanı" />
   <img src="docs/screenshots/login-credentials.png" width="210" alt="Giriş" />
+</p>
+
+İmza, fotoğraf ve konum:
+
+<p>
+  <img src="docs/screenshots/form-signature-photo.png" width="210" alt="İmza ve fotoğraf" />
+  <img src="docs/screenshots/signature-dark.png" width="210" alt="Koyu temada imza çizimi" />
+  <img src="docs/screenshots/job-location.png" width="210" alt="İş konumu" />
 </p>
 
 Offline:

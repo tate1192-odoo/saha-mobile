@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { FormDetail, Job } from '@/src/api/types';
-import { applyFormOperation, applyJobAction } from './optimistic';
+import type { FormDetail, GeoPoint, Job } from '@/src/api/types';
+import {
+  applyFormOperation,
+  applyJobAction,
+  applyJobLocation,
+} from './optimistic';
 
 const job = {
   id: 101,
@@ -85,6 +89,59 @@ describe('offline optimistic updates', () => {
     expect(both.signed).toBe(true);
     expect(both.signatures.customer.name).toBe('Müşteri');
     expect(both.signatures.staff.name).toBe('Personel');
+  });
+
+  it('keeps the drawn signature image on the signer', () => {
+    const updated = applyFormOperation(
+      form,
+      {
+        id: '1',
+        type: 'form.sign',
+        formId: 55,
+        signType: 'customer',
+        name: 'Müşteri',
+        image: 'data:image/png;base64,abc',
+        createdAt: now.toISOString(),
+      },
+      now,
+    );
+
+    expect(updated.signatures.customer.image).toBe('data:image/png;base64,abc');
+  });
+
+  it('appends a photo once even if the operation is applied twice', () => {
+    const photo = {
+      id: 'photo-1',
+      name: 'Fotoğraf',
+      data_url: 'data:image/jpeg;base64,abc',
+      created_at: now.toISOString(),
+    };
+    const operation = {
+      id: '1',
+      type: 'form.photo' as const,
+      formId: 55,
+      photo,
+      createdAt: now.toISOString(),
+    };
+
+    const once = applyFormOperation(form, operation, now);
+    const twice = applyFormOperation(once, operation, now);
+
+    expect(once.photos).toHaveLength(1);
+    expect(twice.photos).toHaveLength(1);
+  });
+
+  it('applies a captured job location', () => {
+    const location: GeoPoint = {
+      lat: 41.0082,
+      lng: 28.9784,
+      accuracy: 8,
+      captured_at: now.toISOString(),
+    };
+
+    const updated = applyJobLocation(job, location, now);
+    expect(updated.location).toEqual(location);
+    expect(updated.write_date).toBe(now.toISOString());
   });
 
   it('applies complete and close statuses', () => {

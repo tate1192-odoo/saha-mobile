@@ -1,4 +1,4 @@
-import type { FormValue } from '@/src/api/types';
+import type { FormPhoto, FormValue, GeoPoint } from '@/src/api/types';
 import { getLocal, setLocal } from '@/src/storage/local';
 import { outboxKey } from './keys';
 import { getOfflineScope } from './scope';
@@ -18,8 +18,16 @@ interface OutboxBase {
 export type OutboxOperation = OutboxBase &
   (
     | { type: 'job.status'; jobId: number; action: JobAction }
+    | { type: 'job.location'; jobId: number; location: GeoPoint }
     | { type: 'form.save'; formId: number; fields: Record<string, FormValue> }
-    | { type: 'form.sign'; formId: number; signType: FormSignType; name: string }
+    | {
+        type: 'form.sign';
+        formId: number;
+        signType: FormSignType;
+        name: string;
+        image?: string;
+      }
+    | { type: 'form.photo'; formId: number; photo: FormPhoto }
     | { type: 'form.complete'; formId: number }
     | { type: 'form.close'; formId: number }
   );

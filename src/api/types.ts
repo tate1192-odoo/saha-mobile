@@ -80,6 +80,8 @@ export interface Job {
   team: Team;
   description?: string;
   forms: FormSummary[];
+  /** Location captured on the device when the crew starts the job. */
+  location?: GeoPoint;
   write_date: string;
 }
 
@@ -173,6 +175,27 @@ export interface SignatureInfo {
   signed: boolean;
   name?: string;
   signed_on?: string;
+  /** PNG data URL (`data:image/png;base64,...`) drawn on the device. */
+  image?: string;
+}
+
+export interface GeoPoint {
+  lat: number;
+  lng: number;
+  /** Accuracy radius in metres, when the device reports it. */
+  accuracy?: number;
+  captured_at: string;
+}
+
+export interface FormPhoto {
+  /** Client-generated id so offline photos stay idempotent. */
+  id: string;
+  name: string;
+  /** JPEG data URL (`data:image/jpeg;base64,...`). */
+  data_url: string;
+  width?: number;
+  height?: number;
+  created_at: string;
 }
 
 export interface FormDetail extends FormSummary {
@@ -184,4 +207,5 @@ export interface FormDetail extends FormSummary {
     customer: SignatureInfo;
     staff: SignatureInfo;
   };
+  photos?: FormPhoto[];
 }

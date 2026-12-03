@@ -15,13 +15,16 @@ import {
 import { api } from '@/src/api/client';
 import { qk } from '@/src/api/query-keys';
 import type { FormValue } from '@/src/api/types';
-import { useCapability } from '@/src/auth/store';
+import { useAuthStore, useCapability } from '@/src/auth/store';
 import { AppBar } from '@/src/components/AppBar';
 import { FormStatusBadge } from '@/src/components/Badge';
 import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
+import { FormPhotos } from '@/src/components/FormPhotos';
 import { Screen } from '@/src/components/Screen';
+import { SignaturePad } from '@/src/components/SignaturePad';
 import { FormRenderer } from '@/src/forms/FormRenderer';
+import { captureFormPhoto } from '@/src/media/photo';
 import { AppColors, darkColors, lightColors, spacing } from '@/src/theme';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { confirmAction } from '@/src/utils/confirm';
@@ -40,9 +43,12 @@ export default function FormDetailScreen() {
   const canFill = useCapability('forms.fill');
   const canSign = useCapability('forms.sign');
   const canClose = useCapability('forms.close');
+  const canUploadMedia = useCapability('media.upload');
+  const userName = useAuthStore((state) => state.user?.name);
   const queryClient = useQueryClient();
 
   const [values, setValues] = useState<Record<string, FormValue>>({});
+  const [signType, setSignType] = useState<'customer' | 'staff' | null>(null);
 
   const { data: form, isLoading, isError, error } = useQuery({
     queryKey: qk.form(id),
@@ -76,14 +82,40 @@ export default function FormDetailScreen() {
   });
 
   const signMutation = useMutation({
-    mutationFn: (type: 'customer' | 'staff') =>
-      api.signForm(id, type, type === 'customer' ? 'Müşteri Yetkilisi' : 'Saha Personeli'),
+    mutationFn: (input: { type: 'customer' | 'staff'; image: string }) =>
+      api.signForm(
+        id,
+        input.type,
+        input.type === 'customer'
+          ? form?.customer_name ?? 'Müşteri Yetkilisi'
+          : userName ?? 'Saha Personeli',
+        input.image,
+      ),
     onSuccess: () => {
       refresh();
-      showMessage('İmza eklendi', 'Demo imza kaydedildi.');
+      showMessage('İmza eklendi', 'İmza forma kaydedildi.');
     },
     onError: (caught) => {
       showMessage('Hata', caught instanceof Error ? caught.message : 'İmza eklenemedi.');
+    },
+  });
+
+  const photoMutation = useMutation({
+    mutationFn: async () => {
+      const photo = await captureFormPhoto();
+      if (!photo) return null;
+      return api.addFormPhoto(id, photo);
+    },
+    onSuccess: (updated) => {
+      if (!updated) return;
+      refresh();
+      showMessage('Fotoğraf eklendi', 'Fotoğraf forma eklendi.');
+    },
+    onError: (caught) => {
+      showMessage(
+        'Fotoğraf eklenemedi',
+        caught instanceof Error ? caught.message : 'Kamera açılamadı.',
+      );
     },
   });
 
@@ -142,7 +174,14 @@ export default function FormDetailScreen() {
       showMessage('Yetki yok', 'İmza ekleme yetkin bulunmuyor.');
       return;
     }
-    signMutation.mutate(type);
+    setSignType(type);
+  }
+
+  function handleSaveSignature(image: string) {
+    if (!signType) return;
+    const type = signType;
+    setSignType(null);
+    signMutation.mutate({ type, image });
   }
 
   function confirmClose() {
@@ -196,7 +235,8 @@ export default function FormDetailScreen() {
 
             {!locked ? (
               <Text style={styles.demoNote}>
-                Demo imza: gerçek imza çizimi sonraki adımda eklenecek.
+                Değişiklikler çevrimdışıyken kuyruğa alınır; bağlantı gelince
+                otomatik gönderilir.
               </Text>
             ) : null}
           </Card>
@@ -209,6 +249,13 @@ export default function FormDetailScreen() {
             onSign={handleSign}
             disabled={locked || !canFill}
             signDisabled={locked || !canSign}
+          />
+
+          <FormPhotos
+            photos={form.photos ?? []}
+            onAdd={() => photoMutation.mutate()}
+            adding={photoMutation.isPending}
+            disabled={locked || !canUploadMedia}
           />
         </ScrollView>
       </KeyboardAvoidingView>
@@ -254,6 +301,13 @@ export default function FormDetailScreen() {
           </>
         )}
       </View>
+
+      <SignaturePad
+        visible={signType != null}
+        title={signType === 'staff' ? 'Personel imzası' : 'Müşteri imzası'}
+        onCancel={() => setSignType(null)}
+        onSave={handleSaveSignature}
+      />
     </Screen>
   );
 }

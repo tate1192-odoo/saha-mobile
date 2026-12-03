@@ -207,9 +207,10 @@ POST /forms/{id}/sign
 }
 ```
 
-- Base64 doğrulama; boyut limiti.
+- Base64 doğrulama; boyut limiti (portal ile aynı 2 MB).
 - `_portal_sign_customer` / `_portal_sign_staff` mantığı; dar `sudo()`.
 - İmza sonrası form `signed` durumu güncellenir.
+- Uygulama imzayı cihazda PNG olarak üretir; istekte `data:image/png;base64,` öneki gönderilmez. Offline kuyrukta data URL olarak saklanır, senkron sırasında ayrıştırılır.
 
 ### Kapatma
 
@@ -236,9 +237,10 @@ lng=29.1
 taken_at=2026-12-02T09:15:00Z
 ```
 
-- Cihazda sıkıştırma (~300 KB hedef).
+- Cihazda sıkıştırma (~300–500 KB hedef).
 - Sunucu `ir.attachment` + metadata (varsa `field.operation.photo`).
 - Aynı `client_uuid` ile tekrar yükleme engeli.
+- Offline'da fotoğraf JPEG data URL olarak `form.photo` operasyonunda kuyruğa alınır; bağlantı gelince multipart yüklemeye çevrilir.
 
 ## 8. GPS
 
@@ -257,6 +259,7 @@ POST /gps/ping
 - Mevcut `/field_team/update_gps` mantığıyla aynı doğrulama.
 - Vardiya başlat/durdur ayrı uç: `/gps/start`, `/gps/stop`.
 - Arka plan konum yalnızca vardiya sırasında; kullanıcı durdurabilir.
+- İş bazlı konum `job.location` operasyonu ile `field.operation` kaydına yazılır; `accuracy` ve `captured_at` saklanır.
 
 ## 9. Offline senkron
 

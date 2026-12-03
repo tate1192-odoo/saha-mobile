@@ -112,14 +112,17 @@ Sunucu her istekte yetkiyi yeniden doğrular.
 - İşler, form şemaları, sözlükler ve kullanıcı profili önbelleklenir.
 - Native'de `expo-sqlite`, web'de `localStorage` anahtar-değer deposu kullanılır.
 - Anahtarlar tenant + kullanıcı kapsamlıdır (`saha.<tenant>.<user>.*`); logout ve süresi geçmiş oturum bu kapsamı temizler.
-- Form/imza/foto outbox'a yazılır; bağlantı gelince gönderilir.
+- Form/imza/foto/konum outbox'a yazılır; bağlantı gelince gönderilir.
+- İmza: `SignaturePad` çizimi normalize eder; `src/utils/signature-image.ts` strokları RGBA'ya rasterize edip `upng-js` ile PNG üretir. Sonuç `data:image/png;base64,...` olarak saklanır; gerçek API'ye gönderirken `data:` öneki ayrılır.
+- Fotoğraf: `expo-image-picker` (native kamera, web dosya seçici) + `expo-image-manipulator`; genişlik 1280→720 arası kademeli küçültme, JPEG base64 hedefi ~510 KB altı.
+- Konum: `expo-location` foreground izni; `GeoPoint` (`lat`, `lng`, `accuracy`, `captured_at`) iş kaydına yazılır.
 - TanStack Query `networkMode: 'always'`; çevrimdışı mutation'lar pause edilmez, offline API'ye düşer.
 - `SyncProvider` kuyruğun tamamını işler. Ağ hataları exponential backoff (`nextAttemptAt`) ile bekletilir; 4xx/iş kuralı hataları ayrı “başarısız” listesine alınır ve kuyruğu kilitlemez.
 - `OfflineBanner`: bekleyen/başarısız sayısı, `Senkronize et`, `Tekrar dene`, `Temizle`.
 - Her mutasyonda `client_uuid` / `Idempotency-Key` (gerçek API için).
 - `expected_write_date` ile çakışma; `409` + sunucu kaydı.
 - `updated_since` ile delta çekme.
-- Fotoğraflar cihazda sıkıştırılır (~300 KB hedef).
+- Fotoğraflar cihazda sıkıştırılır (~300–500 KB hedef); outbox ve önbellek aynı veriyi tuttuğu için localStorage kotası izlenmelidir.
 - Önbellek/kuyruk düz metindir; logout temizliği, cihaz disk şifrelemesi ve KVKK aydınlatması ile birlikte değerlendirilmelidir.
 
 ## 8. Medya, GPS, push

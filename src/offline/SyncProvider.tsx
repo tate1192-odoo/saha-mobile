@@ -46,6 +46,12 @@ async function processOperation(operation: OutboxOperation): Promise<void> {
     return;
   }
 
+  if (operation.type === 'job.location') {
+    const job = await rawApi.saveJobLocation(operation.jobId, operation.location);
+    await cacheJob(job);
+    return;
+  }
+
   if (operation.type === 'form.save') {
     const form = await rawApi.saveForm(operation.formId, operation.fields);
     await cacheForm(form);
@@ -57,7 +63,14 @@ async function processOperation(operation: OutboxOperation): Promise<void> {
       operation.formId,
       operation.signType,
       operation.name,
+      operation.image,
     );
+    await cacheForm(form);
+    return;
+  }
+
+  if (operation.type === 'form.photo') {
+    const form = await rawApi.addFormPhoto(operation.formId, operation.photo);
     await cacheForm(form);
     return;
   }

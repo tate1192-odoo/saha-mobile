@@ -1,7 +1,9 @@
 import type {
   FormDetail,
   FormFilter,
+  FormPhoto,
   FormValue,
+  GeoPoint,
   Job,
   JobFilter,
 } from '@/src/api/types';
@@ -24,7 +26,11 @@ import {
   type JobAction,
   type OutboxOperation,
 } from '@/src/offline/outbox';
-import { applyFormOperation, applyJobAction } from '@/src/offline/optimistic';
+import {
+  applyFormOperation,
+  applyJobAction,
+  applyJobLocation,
+} from '@/src/offline/optimistic';
 
 function offlineCacheError(): Error {
   return new Error('Çevrimdışısınız ve bu kayıt önbellekte yok.');
@@ -60,6 +66,24 @@ async function queueJobStatus(id: number, action: JobAction): Promise<Job> {
 
   await enqueueOperation(operation);
   const updated = applyJobAction(job, action);
+  await cacheJob(updated);
+  return updated;
+}
+
+async function queueJobLocation(id: number, location: GeoPoint): Promise<Job> {
+  const job = await cachedJob(id);
+  if (!job) throw offlineCacheError();
+
+  const operation: OutboxOperation = {
+    id: createOperationId(),
+    type: 'job.location',
+    jobId: id,
+    location,
+    createdAt: new Date().toISOString(),
+  };
+
+  await enqueueOperation(operation);
+  const updated = applyJobLocation(job, location);
   await cacheJob(updated);
   return updated;
 }
@@ -129,6 +153,19 @@ export const offlineApi = {
     }
   },
 
+  async saveJobLocation(id: number, location: GeoPoint): Promise<Job> {
+    if (!(await isOnline())) return queueJobLocation(id, location);
+
+    try {
+      const job = await rawApi.saveJobLocation(id, location);
+      await cacheJob(job);
+      return job;
+    } catch (error) {
+      if (isNetworkError(error)) return queueJobLocation(id, location);
+      throw error;
+    }
+  },
+
   async listForms(filter: FormFilter): Promise<FormDetail[]> {
     if (!(await isOnline())) {
       const cached = await cachedForms(filter);
@@ -187,20 +224,47 @@ export const offlineApi = {
     }
   },
 
-  async signForm(id: number, signType: FormSignType, name: string): Promise<FormDetail> {
+  async signForm(
+    id: number,
+    signType: FormSignType,
+    name: string,
+    image?: string,
+  ): Promise<FormDetail> {
     const operation: OutboxOperation = {
       id: createOperationId(),
       type: 'form.sign',
       formId: id,
       signType,
       name,
+      image,
       createdAt: new Date().toISOString(),
     };
 
     if (!(await isOnline())) return queueFormOperation(operation);
 
     try {
-      const form = await rawApi.signForm(id, signType, name);
+      const form = await rawApi.signForm(id, signType, name, image);
+      await cacheForm(form);
+      return form;
+    } catch (error) {
+      if (isNetworkError(error)) return queueFormOperation(operation);
+      throw error;
+    }
+  },
+
+  async addFormPhoto(id: number, photo: FormPhoto): Promise<FormDetail> {
+    const operation: OutboxOperation = {
+      id: createOperationId(),
+      type: 'form.photo',
+      formId: id,
+      photo,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (!(await isOnline())) return queueFormOperation(operation);
+
+    try {
+      const form = await rawApi.addFormPhoto(id, photo);
       await cacheForm(form);
       return form;
     } catch (error) {

@@ -3,6 +3,7 @@ import type {
   Capability,
   FormDetail,
   FormFilter,
+  FormPhoto,
   FormSchema,
   FormSummary,
   Job,
@@ -701,6 +702,7 @@ export async function signForm(
   id: number,
   type: 'customer' | 'staff',
   name: string,
+  image?: string,
 ): Promise<FormDetail> {
   await delay(500);
   const form = forms.find((item) => item.id === id);
@@ -711,13 +713,49 @@ export async function signForm(
 
   form.signatures[type] = {
     signed: true,
-    name: name || 'Demo imza',
+    name: name || 'İmza',
     signed_on: new Date().toISOString(),
+    ...(image ? { image } : {}),
   };
   form.signed = form.signatures.customer.signed && form.signatures.staff.signed;
   form.write_date = new Date().toISOString();
 
   return clone(form);
+}
+
+export async function addFormPhoto(
+  id: number,
+  photo: FormPhoto,
+): Promise<FormDetail> {
+  await delay(350);
+  const form = forms.find((item) => item.id === id);
+  if (!form) throw new Error('Form bulunamadı.');
+  if (['done', 'cancel'].includes(form.status)) {
+    throw new Error('Kapanmış forma fotoğraf eklenemez.');
+  }
+
+  const photos = form.photos ?? [];
+  if (!photos.some((item) => item.id === photo.id)) {
+    form.photos = [...photos, photo];
+  }
+  form.write_date = new Date().toISOString();
+  return clone(form);
+}
+
+export async function saveJobLocation(
+  id: number,
+  location: NonNullable<Job['location']>,
+): Promise<Job> {
+  await delay(300);
+  const job = jobs.find((item) => item.id === id);
+  if (!job) throw new Error('İş bulunamadı.');
+  if (['done', 'cancel'].includes(job.status)) {
+    throw new Error('Kapanmış iş için konum güncellenemez.');
+  }
+
+  job.location = location;
+  job.write_date = new Date().toISOString();
+  return clone(attachForms(job));
 }
 
 function missingRequiredLabels(form: FormDetail): string[] {
@@ -775,10 +813,12 @@ export const mockApi = {
   listJobs,
   getJob,
   updateJobStatus,
+  saveJobLocation,
   listForms,
   getForm,
   saveForm,
   signForm,
+  addFormPhoto,
   completeForm,
   closeForm,
 };
