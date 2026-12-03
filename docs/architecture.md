@@ -110,8 +110,11 @@ Sunucu her istekte yetkiyi yeniden doğrular.
 ## 7. Offline stratejisi
 
 - İşler, form şemaları, sözlükler ve kullanıcı profili önbelleklenir.
+- Native'de `expo-sqlite`, web'de `localStorage` anahtar-değer deposu kullanılır.
 - Form/imza/foto outbox'a yazılır; bağlantı gelince gönderilir.
-- Her mutasyonda `client_uuid` / `Idempotency-Key`.
+- TanStack Query `networkMode: 'always'`; çevrimdışı mutation'lar pause edilmez, offline API'ye düşer.
+- `OfflineBanner` bekleyen işlem sayısını gösterir; bağlantı gelince `SyncProvider` kuyruğu otomatik işler.
+- Her mutasyonda `client_uuid` / `Idempotency-Key` (gerçek API için).
 - `expected_write_date` ile çakışma; `409` + sunucu kaydı.
 - `updated_since` ile delta çekme.
 - Fotoğraflar cihazda sıkıştırılır (~300 KB hedef).

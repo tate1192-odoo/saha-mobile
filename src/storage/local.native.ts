@@ -1,0 +1,43 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+
+let dbPromise: Promise<SQLiteDatabase> | null = null;
+
+async function getDatabase(): Promise<SQLiteDatabase> {
+  if (!dbPromise) {
+    dbPromise = (async () => {
+      const SQLite = await import('expo-sqlite');
+      const db = await SQLite.openDatabaseAsync('saha.db');
+      await db.execAsync(
+        'CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)',
+      );
+      return db;
+    })().catch((error) => {
+      dbPromise = null;
+      throw error;
+    });
+  }
+  return dbPromise;
+}
+
+export async function getLocal(key: string): Promise<string | null> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ value: string }>(
+    'SELECT value FROM kv WHERE key = ?',
+    key,
+  );
+  return row?.value ?? null;
+}
+
+export async function setLocal(key: string, value: string): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync(
+    'INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)',
+    key,
+    value,
+  );
+}
+
+export async function removeLocal(key: string): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync('DELETE FROM kv WHERE key = ?', key);
+}

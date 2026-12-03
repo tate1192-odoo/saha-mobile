@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import 'react-native-reanimated';
 
 import { useAuthStore } from '@/src/auth/store';
+import { SyncProvider } from '@/src/offline/SyncProvider';
 import { AppThemeProvider, useTheme } from '@/src/theme/ThemeProvider';
 
 void SplashScreen.preventAutoHideAsync();
@@ -16,6 +17,10 @@ const queryClient = new QueryClient({
       retry: 1,
       staleTime: 30_000,
       refetchOnWindowFocus: false,
+      networkMode: 'always',
+    },
+    mutations: {
+      networkMode: 'always',
     },
   },
 });
@@ -36,7 +41,9 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AppThemeProvider>{hydrated ? <RootNavigator /> : null}</AppThemeProvider>
+      <AppThemeProvider>
+        <SyncProvider>{hydrated ? <RootNavigator /> : null}</SyncProvider>
+      </AppThemeProvider>
     </QueryClientProvider>
   );
 }

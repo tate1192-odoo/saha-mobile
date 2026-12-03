@@ -37,6 +37,7 @@ veya doğrudan **Demo olarak gir** butonu.
 - **Form detayı:** şema tabanlı pest / dezenfeksiyon / yağlı kanal alanları; satır ekleme; demo müşteri/personel imzası; **Kaydet**, **Formu tamamla**, **Formu kapat**.
 - **Profil:** tenant, yetenekler, sürüm, mock API bilgisi, çıkış.
 - **Karanlık mod:** sistem temasını izler veya Profil’den **Sistem / Açık / Koyu** seçilir; seçim hatırlanır.
+- **Offline:** iş/form önbelleği (native SQLite, web localStorage); durum/form/imza işlemleri outbox’a alınır ve bağlantı gelince otomatik senkronize olur.
 
 ## Ekranlar
 
@@ -55,6 +56,12 @@ Giriş akışı (URL → veritabanı → kimlik bilgileri):
   <img src="docs/screenshots/login.png" width="210" alt="Sunucu" />
   <img src="docs/screenshots/login-database.png" width="210" alt="Veritabanı" />
   <img src="docs/screenshots/login-credentials.png" width="210" alt="Giriş" />
+</p>
+
+Offline:
+
+<p>
+  <img src="docs/screenshots/offline-banner.png" width="210" alt="Çevrimdışı ve bekleyen işlem" />
 </p>
 
 Koyu tema:
@@ -132,6 +139,6 @@ AGPL-3.0-only. Ayrıntı: [LICENSE](LICENSE).
 
 1. Odoo tarafındaki mobil API modülünü ve `/api/mobile/v1` sözleşmesini tamamla.
 2. Mock API yerine HTTP istemcisini bağla (login, jobs, forms, sign).
-3. Offline SQLite + outbox + çakışma yönetimini ekle.
+3. Offline outbox için gerçek API idempotency/çakışma kurallarını bağla.
 4. Gerçek imza canvas'ı, kamera ve arka plan GPS'i ekle.
 5. EAS Build ile Android/iOS preview build al.
