@@ -26,6 +26,15 @@ describe('mock API state machine', () => {
     expect(job.status).toBe('progress');
   });
 
+  it('does not allow a job before its scheduled start', async () => {
+    await expect(updateJobStatus(104, 'start')).rejects.toThrow(/saatine daha var/);
+  });
+
+  it('allows finishing a job that has already started', async () => {
+    const job = await updateJobStatus(102, 'done');
+    expect(job.status).toBe('done');
+  });
+
   it('does not close a form without both signatures', async () => {
     await completeForm(55);
     await expect(closeForm(55)).rejects.toThrow(/imzalanmadan/);

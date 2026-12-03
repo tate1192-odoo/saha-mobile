@@ -144,6 +144,7 @@ POST /jobs/{id}/status
 - `start` → `action_progress`
 - `done` → `action_done`
 - `cancel` → `action_cancel`
+- `start` ve `done` için işin planlanan başlangıç saati gelmiş olmalı.
 - Çakışma: `409` + güncel kayıt.
 - Aynı `client_uuid` tekrar gelirse önceki yanıt döner.
 

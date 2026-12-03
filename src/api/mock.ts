@@ -12,7 +12,7 @@ import type {
   Tenant,
   User,
 } from './types';
-import { isToday } from '@/src/utils/date';
+import { formatTime, isToday } from '@/src/utils/date';
 
 const CAPABILITIES: Capability[] = [
   'jobs.view',
@@ -63,6 +63,19 @@ function isoAt(dayOffset: number, hour: number, minute = 0): string {
   date.setDate(date.getDate() + dayOffset);
   date.setHours(hour, minute, 0, 0);
   return date.toISOString();
+}
+
+function todayAgo(hours: number): string {
+  const now = new Date();
+  const target = new Date(now.getTime() - hours * 60 * 60 * 1000);
+  if (target.getDate() !== now.getDate()) {
+    target.setHours(0, 0, 1, 0);
+  }
+  return target.toISOString();
+}
+
+function hoursFromNow(hours: number): string {
+  return new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
 }
 
 const pestSchema: FormSchema = {
@@ -366,8 +379,8 @@ const seedJobs: Job[] = [
     subject: 'Haşere kontrolü',
     status: 'planned',
     priority: '1',
-    start_date: isoAt(0, 9),
-    end_date: isoAt(0, 10, 30),
+    start_date: todayAgo(1),
+    end_date: hoursFromNow(1),
     customer: { id: 5, name: 'Örnek Gıda A.Ş.', phone: '+90 532 000 00 01' },
     address: {
       id: 6,
@@ -389,8 +402,8 @@ const seedJobs: Job[] = [
     subject: 'Su deposu dezenfeksiyonu',
     status: 'progress',
     priority: '2',
-    start_date: isoAt(0, 13, 30),
-    end_date: isoAt(0, 15),
+    start_date: todayAgo(2),
+    end_date: hoursFromNow(1),
     customer: { id: 7, name: 'Örnek Otel', phone: '+90 212 000 00 02' },
     address: {
       id: 8,
@@ -458,8 +471,8 @@ const seedJobs: Job[] = [
     subject: 'Acil haşere müdahalesi',
     status: 'done',
     priority: '3',
-    start_date: isoAt(0, 8),
-    end_date: isoAt(0, 9),
+    start_date: todayAgo(3),
+    end_date: todayAgo(2),
     customer: { id: 13, name: 'Örnek Market', phone: '+90 216 000 00 05' },
     address: {
       id: 14,
@@ -593,8 +606,13 @@ export async function updateJobStatus(
   if (action === 'done' && job.status !== 'progress') {
     throw new Error('Bu iş yalnızca devam ediyorken bitirilebilir.');
   }
-  if (action === 'done' && new Date(job.start_date).getTime() > Date.now()) {
-    throw new Error('Başlangıç saati gelmemiş iş bitirilemez.');
+  if (
+    (action === 'start' || action === 'done') &&
+    new Date(job.start_date).getTime() > Date.now()
+  ) {
+    throw new Error(
+      `Bu işin saatine daha var. Planlanan başlangıç: ${formatTime(job.start_date)}`,
+    );
   }
   if (action === 'cancel' && ['done', 'cancel'].includes(job.status)) {
     throw new Error('Bu iş artık iptal edilemez.');

@@ -3,7 +3,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -27,6 +26,7 @@ import { colors, spacing } from '@/src/theme';
 import { confirmAction } from '@/src/utils/confirm';
 import { formatDateTime } from '@/src/utils/date';
 import { SERVICE_TYPE } from '@/src/utils/labels';
+import { showMessage } from '@/src/utils/message';
 
 export default function FormDetailScreen() {
   const params = useLocalSearchParams();
@@ -64,10 +64,10 @@ export default function FormDetailScreen() {
     mutationFn: () => api.saveForm(id, values),
     onSuccess: () => {
       refresh();
-      Alert.alert('Kaydedildi', 'Form taslağı kaydedildi.');
+      showMessage('Kaydedildi', 'Form taslağı kaydedildi.');
     },
     onError: (caught) => {
-      Alert.alert('Hata', caught instanceof Error ? caught.message : 'Form kaydedilemedi.');
+      showMessage('Hata', caught instanceof Error ? caught.message : 'Form kaydedilemedi.');
     },
   });
 
@@ -76,10 +76,10 @@ export default function FormDetailScreen() {
       api.signForm(id, type, type === 'customer' ? 'Müşteri Yetkilisi' : 'Saha Personeli'),
     onSuccess: () => {
       refresh();
-      Alert.alert('İmza eklendi', 'Demo imza kaydedildi.');
+      showMessage('İmza eklendi', 'Demo imza kaydedildi.');
     },
     onError: (caught) => {
-      Alert.alert('Hata', caught instanceof Error ? caught.message : 'İmza eklenemedi.');
+      showMessage('Hata', caught instanceof Error ? caught.message : 'İmza eklenemedi.');
     },
   });
 
@@ -87,10 +87,10 @@ export default function FormDetailScreen() {
     mutationFn: () => api.completeForm(id),
     onSuccess: () => {
       refresh();
-      Alert.alert('Tamamlandı', 'Form "imza bekliyor" durumuna alındı.');
+      showMessage('Tamamlandı', 'Form "imza bekliyor" durumuna alındı.');
     },
     onError: (caught) => {
-      Alert.alert('Hata', caught instanceof Error ? caught.message : 'Form tamamlanamadı.');
+      showMessage('Hata', caught instanceof Error ? caught.message : 'Form tamamlanamadı.');
     },
   });
 
@@ -98,10 +98,10 @@ export default function FormDetailScreen() {
     mutationFn: () => api.closeForm(id),
     onSuccess: () => {
       refresh();
-      Alert.alert('Kapatıldı', 'Form kapatıldı.');
+      showMessage('Kapatıldı', 'Form kapatıldı.');
     },
     onError: (caught) => {
-      Alert.alert('Hata', caught instanceof Error ? caught.message : 'Form kapatılamadı.');
+      showMessage('Hata', caught instanceof Error ? caught.message : 'Form kapatılamadı.');
     },
   });
 
@@ -135,7 +135,7 @@ export default function FormDetailScreen() {
 
   function handleSign(type: 'customer' | 'staff') {
     if (!canSign) {
-      Alert.alert('Yetki yok', 'İmza ekleme yetkin bulunmuyor.');
+      showMessage('Yetki yok', 'İmza ekleme yetkin bulunmuyor.');
       return;
     }
     signMutation.mutate(type);

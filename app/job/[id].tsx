@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ActivityIndicator,
-  Alert,
   Linking,
   Pressable,
   ScrollView,
@@ -24,6 +23,7 @@ import { colors, radius, spacing } from '@/src/theme';
 import { confirmAction } from '@/src/utils/confirm';
 import { formatDate, formatDayLabel, formatTime } from '@/src/utils/date';
 import { priorityColor, SERVICE_TYPE } from '@/src/utils/labels';
+import { showMessage } from '@/src/utils/message';
 
 export default function JobDetailScreen() {
   const params = useLocalSearchParams();
@@ -45,11 +45,11 @@ export default function JobDetailScreen() {
       void queryClient.invalidateQueries({ queryKey: qk.job(id) });
       void queryClient.invalidateQueries({ queryKey: ['forms'] });
       if (action === 'done') {
-        Alert.alert('Tamamlandı', 'İş başarıyla bitirildi.');
+        showMessage('Tamamlandı', 'İş başarıyla bitirildi.');
       }
     },
     onError: (caught) => {
-      Alert.alert('Hata', caught instanceof Error ? caught.message : 'İşlem yapılamadı.');
+      showMessage('Hata', caught instanceof Error ? caught.message : 'İşlem yapılamadı.');
     },
   });
 
