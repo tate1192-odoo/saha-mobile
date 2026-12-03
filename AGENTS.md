@@ -47,6 +47,9 @@ Yeni native paket eklerken `npx expo install <paket>` kullan; sürümü SDK 58'e
 - Türkçe UI; tarihleri `src/utils/date.ts` ile biçimlendir.
 - Formlar şema tabanlıdır (`FormRenderer`); yeni sektör alanları mock şemaya ve ileride API şemasına eklenir.
 - Renkler `src/theme` içinden; ekranlarda sabit hex kullanma.
+- Tema için `useTheme()` kullan; `colors` statik import etme. Stiller `createStyles(colors)` + `lightStyles/darkStyles` deseninde.
+- Web `single` export'ta `app/+html.tsx` kullanılmaz; `scripts/patch-web-html.mjs` `npm run export:web` içinde çalışır.
+- Yeni ekran/bileşen eklerken açık ve koyu temayı birlikte kontrol et.
 - Kritik onaylar için `src/utils/confirm.ts` (web + native uyumlu).
 - `ios/` ve `android/` klasörlerini elle oluşturma; `app.json`/config plugin kullan.
 - Expo Go, native modülleri sınırlı içerir; yeni native modül eklendiğinde development build gerekir.

@@ -1,4 +1,5 @@
 import type { FormStatus, JobStatus, ServiceType } from '@/src/api/types';
+import type { AppColors } from '@/src/theme';
 
 export const JOB_STATUS: Record<JobStatus, { label: string; variant: 'neutral' | 'info' | 'warning' | 'success' | 'danger' }> = {
   draft: { label: 'Taslak', variant: 'neutral' },
@@ -22,15 +23,15 @@ export const SERVICE_TYPE: Record<ServiceType, string> = {
   general: 'Genel',
 };
 
-export function priorityColor(priority: string): string {
+export function priorityColor(priority: string, colors: AppColors): string {
   switch (priority) {
     case '3':
-      return '#B91C1C';
+      return colors.dangerText;
     case '2':
-      return '#B45309';
+      return colors.warning;
     case '1':
-      return '#1D4ED8';
+      return colors.info;
     default:
-      return '#64748B';
+      return colors.muted;
   }
 }

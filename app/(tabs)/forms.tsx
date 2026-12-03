@@ -18,7 +18,8 @@ import { EmptyState } from '@/src/components/EmptyState';
 import { FilterChips } from '@/src/components/FilterChips';
 import { FormCard } from '@/src/components/FormCard';
 import { Screen } from '@/src/components/Screen';
-import { colors, spacing } from '@/src/theme';
+import { AppColors, darkColors, lightColors, spacing } from '@/src/theme';
+import { useTheme } from '@/src/theme/ThemeProvider';
 
 const FILTERS: { value: FormFilter; label: string }[] = [
   { value: 'open', label: 'Açık' },
@@ -27,6 +28,9 @@ const FILTERS: { value: FormFilter; label: string }[] = [
 ];
 
 export default function FormsScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
+
   const [filter, setFilter] = useState<FormFilter>('open');
 
   const { data, isLoading, isError, error, refetch, isRefetching } = useQuery({
@@ -38,7 +42,7 @@ export default function FormsScreen() {
     return (
       <Screen>
         <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
+          <ActivityIndicator color={colors.primaryDark} />
         </View>
       </Screen>
     );
@@ -70,7 +74,7 @@ export default function FormsScreen() {
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}
-            tintColor={colors.primary}
+            tintColor={colors.primaryDark}
             onRefresh={() => void refetch()}
           />
         }
@@ -102,10 +106,10 @@ export default function FormsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   content: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxl,
+    paddingBottom: 96,
   },
   header: {
     paddingTop: spacing.sm,
@@ -117,7 +121,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 1,
     textTransform: 'uppercase',
-    color: colors.primary,
+    color: colors.primaryDark,
   },
   title: {
     fontSize: 26,
@@ -141,3 +145,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
 });
+
+const lightStyles = createStyles(lightColors);
+const darkStyles = createStyles(darkColors);

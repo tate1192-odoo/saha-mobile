@@ -4,7 +4,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 
 import { useAuthStore } from '@/src/auth/store';
-import { colors } from '@/src/theme';
+import { useTheme } from '@/src/theme/ThemeProvider';
 
 type SymbolName = ComponentProps<typeof SymbolView>['name'];
 
@@ -16,6 +16,7 @@ function tabIcon(name: SymbolName) {
 
 export default function TabLayout() {
   const token = useAuthStore((state) => state.token);
+  const { colors } = useTheme();
 
   if (!token) {
     return <Redirect href="/login" />;
@@ -25,7 +26,7 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.primaryDark,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
           height: 64,

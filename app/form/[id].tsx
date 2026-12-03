@@ -22,13 +22,17 @@ import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
 import { Screen } from '@/src/components/Screen';
 import { FormRenderer } from '@/src/forms/FormRenderer';
-import { colors, spacing } from '@/src/theme';
+import { AppColors, darkColors, lightColors, spacing } from '@/src/theme';
+import { useTheme } from '@/src/theme/ThemeProvider';
 import { confirmAction } from '@/src/utils/confirm';
 import { formatDateTime } from '@/src/utils/date';
 import { SERVICE_TYPE } from '@/src/utils/labels';
 import { showMessage } from '@/src/utils/message';
 
 export default function FormDetailScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
+
   const params = useLocalSearchParams();
   const rawId = params.id;
   const id = Number(Array.isArray(rawId) ? rawId[0] : rawId);
@@ -110,7 +114,7 @@ export default function FormDetailScreen() {
       <Screen edges={['top', 'bottom', 'left', 'right']}>
         <AppBar title="Form" />
         <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
+          <ActivityIndicator color={colors.primaryDark} />
         </View>
       </Screen>
     );
@@ -254,7 +258,7 @@ export default function FormDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   flex: {
     flex: 1,
   },
@@ -307,11 +311,11 @@ const styles = StyleSheet.create({
   link: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.primaryDark,
   },
   chevron: {
     fontSize: 22,
-    color: colors.primary,
+    color: colors.primaryDark,
   },
   noJob: {
     marginTop: spacing.md,
@@ -352,3 +356,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+
+const lightStyles = createStyles(lightColors);
+const darkStyles = createStyles(darkColors);

@@ -7,7 +7,8 @@ import type {
   SignatureInfo,
 } from '@/src/api/types';
 import { Card } from '@/src/components/Card';
-import { colors, radius, spacing } from '@/src/theme';
+import { AppColors, darkColors, lightColors, radius, spacing } from '@/src/theme';
+import { useTheme } from '@/src/theme/ThemeProvider';
 import { formatDateTime } from '@/src/utils/date';
 
 interface Props {
@@ -50,6 +51,9 @@ export function FormRenderer({
   disabled = false,
   signDisabled = false,
 }: Props) {
+  const { colors, isDark } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
+
   function addLine(field: FormField) {
     const blank: FormLine = {};
     (field.columns ?? []).forEach((column) => {
@@ -279,7 +283,7 @@ export function FormRenderer({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   sectionCard: {
     marginBottom: spacing.md,
   },
@@ -301,7 +305,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   required: {
-    color: colors.danger,
+    color: colors.dangerText,
   },
   help: {
     fontSize: 11,
@@ -311,7 +315,7 @@ const styles = StyleSheet.create({
     minHeight: 46,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.inputBackground,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -349,7 +353,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.inputBackground,
   },
   optionChipActive: {
     backgroundColor: colors.primary,
@@ -361,7 +365,7 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   optionTextActive: {
-    color: colors.white,
+    color: colors.onPrimary,
   },
   table: {
     borderWidth: 1,
@@ -375,7 +379,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surfaceAlt,
   },
   th: {
     fontSize: 11,
@@ -399,7 +403,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     fontSize: 13,
     color: colors.text,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.inputBackground,
   },
   cellText: {
     fontSize: 13,
@@ -417,7 +421,7 @@ const styles = StyleSheet.create({
   },
   removeText: {
     fontSize: 20,
-    color: colors.danger,
+    color: colors.dangerText,
     lineHeight: 22,
   },
   addLine: {
@@ -427,7 +431,7 @@ const styles = StyleSheet.create({
   addLineText: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.primaryDark,
   },
   signatureBox: {
     minHeight: 84,
@@ -438,7 +442,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.md,
-    backgroundColor: colors.background,
+    backgroundColor: colors.signatureBackground,
   },
   signatureSigned: {
     borderStyle: 'solid',
@@ -466,6 +470,9 @@ const styles = StyleSheet.create({
   demoButtonText: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.primaryDark,
   },
 });
+
+const lightStyles = createStyles(lightColors);
+const darkStyles = createStyles(darkColors);

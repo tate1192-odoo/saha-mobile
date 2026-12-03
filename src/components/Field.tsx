@@ -1,6 +1,8 @@
 import { PropsWithChildren } from 'react';
 import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
-import { colors, radius, spacing } from '@/src/theme';
+
+import { AppColors, darkColors, lightColors, radius, spacing } from '@/src/theme';
+import { useTheme } from '@/src/theme/ThemeProvider';
 
 interface FieldProps extends PropsWithChildren {
   label: string;
@@ -9,6 +11,9 @@ interface FieldProps extends PropsWithChildren {
 }
 
 export function Field({ label, required, help, children }: FieldProps) {
+  const { isDark } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
+
   return (
     <View style={styles.field}>
       <Text style={styles.label}>
@@ -22,6 +27,9 @@ export function Field({ label, required, help, children }: FieldProps) {
 }
 
 export function Input(props: TextInputProps) {
+  const { colors, isDark } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
+
   return (
     <TextInput
       {...props}
@@ -32,31 +40,35 @@ export function Input(props: TextInputProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  field: {
-    gap: spacing.sm,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.text,
-  },
-  required: {
-    color: colors.danger,
-  },
-  help: {
-    fontSize: 11,
-    color: colors.muted,
-  },
-  input: {
-    minHeight: 46,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    fontSize: 15,
-    color: colors.text,
-  },
-});
+const createStyles = (colors: AppColors) =>
+  StyleSheet.create({
+    field: {
+      gap: spacing.sm,
+    },
+    label: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.text,
+    },
+    required: {
+      color: colors.dangerText,
+    },
+    help: {
+      fontSize: 11,
+      color: colors.muted,
+    },
+    input: {
+      minHeight: 46,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.inputBackground,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      fontSize: 15,
+      color: colors.text,
+    },
+  });
+
+const lightStyles = createStyles(lightColors);
+const darkStyles = createStyles(darkColors);

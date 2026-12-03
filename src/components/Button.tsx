@@ -7,7 +7,9 @@ import {
   TextStyle,
   ViewStyle,
 } from 'react-native';
-import { colors, radius, spacing } from '@/src/theme';
+
+import { AppColors, darkColors, lightColors, radius, spacing } from '@/src/theme';
+import { useTheme } from '@/src/theme/ThemeProvider';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -20,19 +22,31 @@ interface Props {
   style?: StyleProp<ViewStyle>;
 }
 
-const variantStyles: Record<Variant, ViewStyle> = {
-  primary: { backgroundColor: colors.primary, borderColor: colors.primary },
-  secondary: { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
-  ghost: { backgroundColor: 'transparent', borderColor: colors.border },
-  danger: { backgroundColor: colors.danger, borderColor: colors.danger },
-};
+function createVariantStyles(
+  colors: AppColors,
+): Record<Variant, { container: ViewStyle; label: TextStyle }> {
+  return {
+    primary: {
+      container: { backgroundColor: colors.primary, borderColor: colors.primary },
+      label: { color: colors.onPrimary },
+    },
+    secondary: {
+      container: { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
+      label: { color: colors.primaryDark },
+    },
+    ghost: {
+      container: { backgroundColor: 'transparent', borderColor: colors.border },
+      label: { color: colors.text },
+    },
+    danger: {
+      container: { backgroundColor: colors.danger, borderColor: colors.danger },
+      label: { color: colors.white },
+    },
+  };
+}
 
-const textStyles: Record<Variant, TextStyle> = {
-  primary: { color: colors.white },
-  secondary: { color: colors.primaryDark },
-  ghost: { color: colors.text },
-  danger: { color: colors.white },
-};
+const lightVariantStyles = createVariantStyles(lightColors);
+const darkVariantStyles = createVariantStyles(darkColors);
 
 export function Button({
   title,
@@ -42,6 +56,8 @@ export function Button({
   disabled = false,
   style,
 }: Props) {
+  const { colors, isDark } = useTheme();
+  const variants = isDark ? darkVariantStyles : lightVariantStyles;
   const inactive = disabled || loading;
 
   return (
@@ -53,15 +69,17 @@ export function Button({
       android_ripple={{ color: '#FFFFFF22' }}
       style={({ pressed }) => [
         styles.base,
-        variantStyles[variant],
+        variants[variant].container,
         style,
         pressed && !inactive ? styles.pressed : null,
         inactive ? styles.disabled : null,
       ]}>
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' || variant === 'danger' ? colors.white : colors.primary} />
+        <ActivityIndicator
+          color={variant === 'primary' || variant === 'danger' ? colors.onPrimary : colors.primary}
+        />
       ) : (
-        <Text style={[styles.label, textStyles[variant]]}>{title}</Text>
+        <Text style={[styles.label, variants[variant].label]}>{title}</Text>
       )}
     </Pressable>
   );

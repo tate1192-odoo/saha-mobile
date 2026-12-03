@@ -19,13 +19,17 @@ import { FormStatusBadge, JobStatusBadge } from '@/src/components/Badge';
 import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
 import { Screen } from '@/src/components/Screen';
-import { colors, radius, spacing } from '@/src/theme';
+import { AppColors, darkColors, lightColors, radius, spacing } from '@/src/theme';
+import { useTheme } from '@/src/theme/ThemeProvider';
 import { confirmAction } from '@/src/utils/confirm';
 import { formatDate, formatDayLabel, formatTime } from '@/src/utils/date';
 import { priorityColor, SERVICE_TYPE } from '@/src/utils/labels';
 import { showMessage } from '@/src/utils/message';
 
 export default function JobDetailScreen() {
+  const { colors, isDark } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
+
   const params = useLocalSearchParams();
   const rawId = params.id;
   const id = Number(Array.isArray(rawId) ? rawId[0] : rawId);
@@ -58,7 +62,7 @@ export default function JobDetailScreen() {
       <Screen edges={['top', 'bottom', 'left', 'right']}>
         <AppBar title="İş" />
         <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
+          <ActivityIndicator color={colors.primaryDark} />
         </View>
       </Screen>
     );
@@ -129,7 +133,11 @@ export default function JobDetailScreen() {
             value={`${formatDayLabel(job.start_date)} · ${formatTime(job.start_date)}${endTime}`}
           />
           <InfoRow label="Ekip" value={job.team.name} />
-          <InfoRow label="Öncelik" value={priorityLabel(job.priority)} valueColor={priorityColor(job.priority)} />
+          <InfoRow
+            label="Öncelik"
+            value={priorityLabel(job.priority)}
+            valueColor={priorityColor(job.priority, colors)}
+          />
           <InfoRow label="Oluşturma" value={formatDate(job.write_date)} />
         </Card>
 
@@ -212,6 +220,9 @@ function InfoRow({
   value: string;
   valueColor?: string;
 }) {
+  const { isDark } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
+
   return (
     <View style={styles.infoRow}>
       <Text style={styles.infoLabel}>{label}</Text>
@@ -244,7 +255,7 @@ function openMaps(job: Job) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   content: {
     paddingHorizontal: spacing.lg,
     paddingBottom: 120,
@@ -381,3 +392,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+
+const lightStyles = createStyles(lightColors);
+const darkStyles = createStyles(darkColors);

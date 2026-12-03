@@ -1,17 +1,21 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Badge } from '@/src/components/Badge';
 import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
 import { Screen } from '@/src/components/Screen';
 import { useAuthStore } from '@/src/auth/store';
-import { colors, radius, spacing } from '@/src/theme';
+import { AppColors, darkColors, lightColors, radius, spacing } from '@/src/theme';
+import { useTheme } from '@/src/theme/ThemeProvider';
 import { confirmAction } from '@/src/utils/confirm';
 
 export default function ProfileScreen() {
+  const { colors, isDark, mode, setMode } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
+
   const user = useAuthStore((state) => state.user);
   const tenant = useAuthStore((state) => state.tenant);
   const capabilities = useAuthStore((state) => state.capabilities);
@@ -99,6 +103,35 @@ export default function ProfileScreen() {
           </View>
         </Card>
 
+        <Card style={styles.section}>
+          <Text style={styles.sectionTitle}>Görünüm</Text>
+          <View style={styles.modeRow}>
+            {(
+              [
+                { value: 'system', label: 'Sistem' },
+                { value: 'light', label: 'Açık' },
+                { value: 'dark', label: 'Koyu' },
+              ] as const
+            ).map((option) => {
+              const active = mode === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="radio"
+                  accessibilityLabel={option.label}
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setMode(option.value)}
+                  style={[styles.modeChip, active ? styles.modeChipActive : null]}>
+                  <Text style={[styles.modeText, active ? styles.modeTextActive : null]}>
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={styles.modeHint}>Sistem seçeneği cihazın temasını izler.</Text>
+        </Card>
+
         <View style={styles.actions}>
           <Button
             title="Verileri yenile"
@@ -117,10 +150,10 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   content: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxl,
+    paddingBottom: 120,
     gap: spacing.md,
   },
   header: {
@@ -132,7 +165,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 1,
     textTransform: 'uppercase',
-    color: colors.primary,
+    color: colors.primaryDark,
   },
   title: {
     fontSize: 26,
@@ -220,6 +253,35 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.primaryDark,
   },
+  modeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  modeChip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+  },
+  modeChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  modeText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.muted,
+  },
+  modeTextActive: {
+    color: colors.onPrimary,
+  },
+  modeHint: {
+    fontSize: 11,
+    color: colors.muted,
+  },
   actions: {
     gap: spacing.sm,
     marginTop: spacing.xs,
@@ -232,3 +294,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
 });
+
+const lightStyles = createStyles(lightColors);
+const darkStyles = createStyles(darkColors);
