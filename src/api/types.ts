@@ -185,6 +185,8 @@ export interface GeoPoint {
   /** Accuracy radius in metres, when the device reports it. */
   accuracy?: number;
   captured_at: string;
+  /** `last_known` is only used when the fresh fix times out. */
+  source?: 'device' | 'last_known';
 }
 
 export interface FormPhoto {

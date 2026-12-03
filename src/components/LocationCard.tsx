@@ -12,13 +12,20 @@ interface Props {
   canTrack: boolean;
   loading?: boolean;
   onCapture: () => void;
+  onCancel?: () => void;
 }
 
 function formatCoordinate(value: number): string {
   return value.toFixed(6);
 }
 
-export function LocationCard({ location, canTrack, loading = false, onCapture }: Props) {
+export function LocationCard({
+  location,
+  canTrack,
+  loading = false,
+  onCapture,
+  onCancel,
+}: Props) {
   const { isDark } = useTheme();
   const styles = isDark ? darkStyles : lightStyles;
 
@@ -41,6 +48,9 @@ export function LocationCard({ location, canTrack, loading = false, onCapture }:
             }
           />
           <InfoRow label="Alınma" value={formatDateTime(location.captured_at)} />
+          {location.source === 'last_known' ? (
+            <InfoRow label="Kaynak" value="Son bilinen konum" />
+          ) : null}
 
           {canTrack ? (
             <View style={styles.actions}>
@@ -53,14 +63,24 @@ export function LocationCard({ location, canTrack, loading = false, onCapture }:
                   )
                 }
                 style={styles.flex}
+                disabled={loading}
               />
-              <Button
-                title="Güncelle"
-                variant="secondary"
-                onPress={onCapture}
-                loading={loading}
-                style={styles.flex}
-              />
+              {loading && onCancel ? (
+                <Button
+                  title="Vazgeç"
+                  variant="ghost"
+                  onPress={onCancel}
+                  style={styles.flex}
+                />
+              ) : (
+                <Button
+                  title="Güncelle"
+                  variant="secondary"
+                  onPress={onCapture}
+                  loading={loading}
+                  style={styles.flex}
+                />
+              )}
             </View>
           ) : null}
         </>
@@ -69,7 +89,11 @@ export function LocationCard({ location, canTrack, loading = false, onCapture }:
           <Text style={styles.empty}>
             Bu iş için henüz konum alınmadı. Saha ekibi konumu cihazdan alabilir.
           </Text>
-          <Button title="Konumu al" onPress={onCapture} loading={loading} />
+          {loading && onCancel ? (
+            <Button title="Vazgeç" variant="ghost" onPress={onCancel} />
+          ) : (
+            <Button title="Konumu al" onPress={onCapture} loading={loading} />
+          )}
         </>
       )}
     </Card>

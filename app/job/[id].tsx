@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -60,10 +61,21 @@ export default function JobDetailScreen() {
     },
   });
 
+  const locationAbortRef = useRef<AbortController | null>(null);
+
   const locationMutation = useMutation({
     mutationFn: async () => {
-      const location = await captureCurrentLocation();
-      return api.saveJobLocation(id, location);
+      const controller = new AbortController();
+      locationAbortRef.current = controller;
+
+      try {
+        const location = await captureCurrentLocation(controller.signal);
+        return await api.saveJobLocation(id, location);
+      } finally {
+        if (locationAbortRef.current === controller) {
+          locationAbortRef.current = null;
+        }
+      }
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: qk.job(id) });
@@ -71,6 +83,7 @@ export default function JobDetailScreen() {
       showMessage('Konum alındı', 'Konum iş kaydına eklendi.');
     },
     onError: (caught) => {
+      if (caught instanceof Error && caught.name === 'AbortError') return;
       showMessage(
         'Konum alınamadı',
         caught instanceof Error ? caught.message : 'Cihaz konumu okunamadı.',
@@ -174,6 +187,7 @@ export default function JobDetailScreen() {
           canTrack={canTrack && !['done', 'cancel'].includes(job.status)}
           loading={locationMutation.isPending}
           onCapture={() => locationMutation.mutate()}
+          onCancel={() => locationAbortRef.current?.abort()}
         />
 
         <Card style={styles.section}>

@@ -115,7 +115,7 @@ Sunucu her istekte yetkiyi yeniden doğrular.
 - Form/imza/foto/konum outbox'a yazılır; bağlantı gelince gönderilir.
 - İmza: `SignaturePad` çizimi normalize eder; `src/utils/signature-image.ts` strokları RGBA'ya rasterize edip `upng-js` ile PNG üretir. Sonuç `data:image/png;base64,...` olarak saklanır; gerçek API'ye gönderirken `data:` öneki ayrılır.
 - Fotoğraf: `expo-image-picker` (native kamera, web dosya seçici) + `expo-image-manipulator`; genişlik 1280→720 arası kademeli küçültme, JPEG base64 hedefi ~510 KB altı. Byte'lar `saha.<tenant>.<user>.blob.<photoId>` anahtarında; outbox/cache yalnızca metadata taşır, senkron sonrası blob silinir.
-- Konum: `expo-location` foreground izni; `GeoPoint` (`lat`, `lng`, `accuracy`, `captured_at`) iş kaydına yazılır.
+- Konum: `expo-location` foreground izni; `GeoPoint` (`lat`, `lng`, `accuracy`, `captured_at`, `source`) iş kaydına yazılır. Taze fix için 30 dk güvenlik tavanı ve **Vazgeç** var; yalnızca 30 dk'dan yeni son bilinen konum yedek olarak kullanılır ve `source: last_known` ile işaretlenir.
 - TanStack Query `networkMode: 'always'`; çevrimdışı mutation'lar pause edilmez, offline API'ye düşer.
 - `SyncProvider` kuyruğun tamamını işler. Ağ hataları exponential backoff (`nextAttemptAt`) ile bekletilir; 4xx/iş kuralı hataları ayrı “başarısız” listesine alınır ve kuyruğu kilitlemez.
 - `OfflineBanner`: bekleyen/başarısız sayısı, `Senkronize et`, `Tekrar dene`, `Temizle`.

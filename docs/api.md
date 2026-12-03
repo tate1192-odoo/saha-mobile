@@ -259,7 +259,7 @@ POST /gps/ping
 - Mevcut `/field_team/update_gps` mantığıyla aynı doğrulama.
 - Vardiya başlat/durdur ayrı uç: `/gps/start`, `/gps/stop`.
 - Arka plan konum yalnızca vardiya sırasında; kullanıcı durdurabilir.
-- İş bazlı konum `job.location` operasyonu ile `field.operation` kaydına yazılır; `accuracy` ve `captured_at` saklanır.
+- İş bazlı konum `job.location` operasyonu ile `field.operation` kaydına yazılır; `accuracy`, `captured_at` ve `source` (`device` / `last_known`) saklanır. Son bilinen konum en fazla 30 dk eski olabilir.
 
 ## 9. Offline senkron
 
