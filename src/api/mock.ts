@@ -85,11 +85,12 @@ const pestSchema: FormSchema = {
       fields: [
         { key: 'residence', label: 'Konut sayısı', type: 'number' },
         { key: 'place', label: 'Alan (m²)', type: 'number' },
-        { key: 'application_method', label: 'Uygulama yöntemi', type: 'text' },
+        { key: 'application_method', label: 'Uygulama yöntemi', type: 'text', required: true },
         {
           key: 'application_place',
           label: 'Uygulama yeri',
           type: 'select',
+          required: true,
           options: [
             { value: 'inside', label: 'İç alan' },
             { value: 'outside', label: 'Dış alan' },
@@ -143,8 +144,8 @@ const disinfectSchema: FormSchema = {
     {
       title: 'Ölçümler',
       fields: [
-        { key: 'before_ph', label: 'Önce pH', type: 'text' },
-        { key: 'after_ph', label: 'Sonra pH', type: 'text' },
+        { key: 'before_ph', label: 'Önce pH', type: 'text', required: true },
+        { key: 'after_ph', label: 'Sonra pH', type: 'text', required: true },
         { key: 'before_cl', label: 'Önce CL', type: 'text' },
         { key: 'after_cl', label: 'Sonra CL', type: 'text' },
       ],
@@ -191,11 +192,12 @@ const greaseSchema: FormSchema = {
     {
       title: 'Kanal bilgisi',
       fields: [
-        { key: 'grease_duct_no', label: 'Kanal / sertifika no', type: 'text' },
+        { key: 'grease_duct_no', label: 'Kanal / sertifika no', type: 'text', required: true },
         {
           key: 'access_status',
           label: 'Erişim durumu',
           type: 'select',
+          required: true,
           options: [
             { value: 'open', label: 'Açık' },
             { value: 'partial', label: 'Kısmi' },
@@ -478,6 +480,11 @@ const seedJobs: Job[] = [
 let jobs: Job[] = clone(seedJobs);
 let forms: FormDetail[] = clone(seedForms);
 
+export function resetMockState(): void {
+  jobs = clone(seedJobs);
+  forms = clone(seedForms);
+}
+
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
@@ -586,6 +593,9 @@ export async function updateJobStatus(
   if (action === 'done' && job.status !== 'progress') {
     throw new Error('Bu iş yalnızca devam ediyorken bitirilebilir.');
   }
+  if (action === 'done' && new Date(job.start_date).getTime() > Date.now()) {
+    throw new Error('Başlangıç saati gelmemiş iş bitirilemez.');
+  }
   if (action === 'cancel' && ['done', 'cancel'].includes(job.status)) {
     throw new Error('Bu iş artık iptal edilemez.');
   }
@@ -659,12 +669,35 @@ export async function signForm(
   return clone(form);
 }
 
+function missingRequiredLabels(form: FormDetail): string[] {
+  const missing: string[] = [];
+
+  for (const section of form.schema.sections) {
+    for (const field of section.fields) {
+      if (!field.required || field.type === 'signature') continue;
+      const value = form.fields[field.key];
+      const empty =
+        value == null ||
+        value === '' ||
+        (Array.isArray(value) && value.length === 0);
+      if (empty) missing.push(field.label);
+    }
+  }
+
+  return missing;
+}
+
 export async function completeForm(id: number): Promise<FormDetail> {
   await delay(420);
   const form = forms.find((item) => item.id === id);
   if (!form) throw new Error('Form bulunamadı.');
   if (form.status === 'done') return clone(form);
   if (form.status === 'cancel') throw new Error('İptal edilmiş form tamamlanamaz.');
+
+  const missing = missingRequiredLabels(form);
+  if (missing.length > 0) {
+    throw new Error(`Zorunlu alanlar eksik: ${missing.join(', ')}`);
+  }
 
   form.status = 'completed';
   form.write_date = new Date().toISOString();
@@ -676,6 +709,7 @@ export async function closeForm(id: number): Promise<FormDetail> {
   const form = forms.find((item) => item.id === id);
   if (!form) throw new Error('Form bulunamadı.');
   if (form.status === 'cancel') throw new Error('İptal edilmiş form kapatılamaz.');
+  if (!form.signed) throw new Error('Form imzalanmadan kapatılamaz.');
 
   form.status = 'done';
   form.write_date = new Date().toISOString();

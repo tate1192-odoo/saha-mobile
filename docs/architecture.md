@@ -68,7 +68,9 @@ src/
 - DB'de yalnız SHA-256 hash'i; `expires_at`, `revoked`, `device_name`, `platform`, `last_used_at`.
 - Şifre değişimi / pasif kullanıcı → token iptali.
 - İstekler: `Authorization: Bearer <token>`.
-- Token yalnızca `SecureStore`'da; loglarda yok.
+- Token native'de yalnızca `SecureStore`'da; loglarda yok.
+- Web önizlemede `localStorage` kullanılır (XSS'e açık). Bu yalnızca dahili önizleme içindir;
+  üretim web hedefinde httpOnly cookie veya native uygulama tercih edilmelidir.
 
 ## 5. Capability modeli
 

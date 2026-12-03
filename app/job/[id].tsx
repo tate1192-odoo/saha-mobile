@@ -79,6 +79,12 @@ export default function JobDetailScreen() {
     );
   }
 
+  const endTime =
+    job.end_date &&
+    new Date(job.end_date).getTime() >= new Date(job.start_date).getTime()
+      ? ` - ${formatTime(job.end_date)}`
+      : '';
+
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']}>
       <AppBar title={job.name} subtitle={job.subject} />
@@ -120,9 +126,7 @@ export default function JobDetailScreen() {
           <Text style={styles.sectionTitle}>Plan</Text>
           <InfoRow
             label="Tarih"
-            value={`${formatDayLabel(job.start_date)} · ${formatTime(job.start_date)}${
-              job.end_date ? ` - ${formatTime(job.end_date)}` : ''
-            }`}
+            value={`${formatDayLabel(job.start_date)} · ${formatTime(job.start_date)}${endTime}`}
           />
           <InfoRow label="Ekip" value={job.team.name} />
           <InfoRow label="Öncelik" value={priorityLabel(job.priority)} valueColor={priorityColor(job.priority)} />

@@ -89,8 +89,8 @@ GET /bootstrap
 | GET | `/forms/{id}` | Form detayı + sektör alanları | `forms.view` |
 | PUT | `/forms/{id}` | Form taslağı | `forms.fill` |
 | POST | `/forms/{id}/sign` | Müşteri/personel imzası | `forms.sign` |
-| POST | `/forms/{id}/complete` | Personel "Completed" | `forms.fill` |
-| POST | `/forms/{id}/close` | Yönetici kapatır | `forms.close` |
+| POST | `/forms/{id}/complete` | Zorunlu alanlar doluysa "Completed" | `forms.fill` |
+| POST | `/forms/{id}/close` | İmzalar tamamsa yönetici kapatır | `forms.close` |
 | POST | `/forms/{id}/transfer` | Pest stok sevkiyatı | `stock.consume` |
 | POST | `/media` | Fotoğraf yükle (multipart) | `media.upload` |
 | GET | `/media/{id}` | Fotoğraf/thumbnail | `media.view` |
@@ -148,6 +148,17 @@ POST /jobs/{id}/status
 - Aynı `client_uuid` tekrar gelirse önceki yanıt döner.
 
 ## 6. Form uçları
+
+### Durum makinesi
+
+```
+new → completed → done
+                 ↘ cancel
+```
+
+- `completed`: şemadaki `required` alanlar dolu olmalı.
+- `done`: müşteri **ve** personel imzası zorunlu.
+- `cancel`: yönetici yetkisi.
 
 ### Detay
 

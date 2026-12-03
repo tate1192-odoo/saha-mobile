@@ -32,6 +32,7 @@ docs/                # mimari, API, yol haritası
 npm run start          # Expo dev server
 npm run web            # web önizleme
 npm run typecheck      # tsc --noEmit
+npm test               # vitest (mock state machine)
 npm run export:web     # statik web bundle (dist/)
 npm run doctor         # expo-doctor
 ```
@@ -55,6 +56,7 @@ Bitirmeden önce:
 
 ```bash
 npm run typecheck
+npm test
 npm run export:web
 ```
 

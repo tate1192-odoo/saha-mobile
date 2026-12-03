@@ -55,6 +55,9 @@ export default function FormDetailScreen() {
   function refresh() {
     void queryClient.invalidateQueries({ queryKey: qk.form(id) });
     void queryClient.invalidateQueries({ queryKey: ['forms'] });
+    if (form?.operation_id) {
+      void queryClient.invalidateQueries({ queryKey: qk.job(form.operation_id) });
+    }
   }
 
   const saveMutation = useMutation({
@@ -228,13 +231,18 @@ export default function FormDetailScreen() {
                 loading={completeMutation.isPending}
               />
             ) : null}
-            {canClose && form.status === 'completed' ? (
+            {canClose && form.status === 'completed' && form.signed ? (
               <Button
                 title="Formu kapat"
                 variant="danger"
                 onPress={confirmClose}
                 loading={closeMutation.isPending}
               />
+            ) : null}
+            {canClose && form.status === 'completed' && !form.signed ? (
+              <Text style={styles.lockedText}>
+                Kapatmak için müşteri ve personel imzası gerekli.
+              </Text>
             ) : null}
             {!canFill && !canClose ? (
               <Text style={styles.lockedText}>Bu form üzerinde işlem yetkin yok.</Text>

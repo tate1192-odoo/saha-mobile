@@ -14,15 +14,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/src/components/Button';
 import { Field, Input } from '@/src/components/Field';
 import { useAuthStore } from '@/src/auth/store';
+import { DEMO_MODE } from '@/src/config';
 import { colors, radius, shadow, spacing } from '@/src/theme';
 
 export default function LoginScreen() {
   const token = useAuthStore((state) => state.token);
   const login = useAuthStore((state) => state.login);
 
-  const [tenantCode, setTenantCode] = useState('musteri-a');
-  const [email, setEmail] = useState('saha@example.com');
-  const [password, setPassword] = useState('demo');
+  const [tenantCode, setTenantCode] = useState(DEMO_MODE ? 'musteri-a' : '');
+  const [email, setEmail] = useState(DEMO_MODE ? 'saha@example.com' : '');
+  const [password, setPassword] = useState(DEMO_MODE ? 'demo' : '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -104,14 +105,20 @@ export default function LoginScreen() {
               loading={loading}
               style={styles.submit}
             />
-            <Button
-              title="Demo olarak gir"
-              variant="secondary"
-              disabled={loading}
-              onPress={() =>
-                void submit({ tenantCode: 'musteri-a', email: 'saha@example.com', password: 'demo' })
-              }
-            />
+            {DEMO_MODE ? (
+              <Button
+                title="Demo olarak gir"
+                variant="secondary"
+                disabled={loading}
+                onPress={() =>
+                  void submit({
+                    tenantCode: 'musteri-a',
+                    email: 'saha@example.com',
+                    password: 'demo',
+                  })
+                }
+              />
+            ) : null}
 
             <Text style={styles.note}>
               Mock API · gerçek Odoo bağlantısı `field_operation_mobile` ile açılacak.

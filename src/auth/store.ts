@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { api } from '@/src/api/client';
-import type { Capability, LoginInput, Tenant, User } from '@/src/api/types';
+import type { Capability, LoginInput, Session, Tenant, User } from '@/src/api/types';
 import { clearSession, loadSession, saveSession } from './storage';
 
 interface AuthState {
@@ -26,18 +26,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const raw = await loadSession();
       if (raw) {
-        const session = JSON.parse(raw) as {
-          token: string;
-          user: User;
-          tenant: Tenant;
-          capabilities: Capability[];
-        };
-        set({
-          token: session.token,
-          user: session.user,
-          tenant: session.tenant,
-          capabilities: session.capabilities ?? [],
-        });
+        const session = JSON.parse(raw) as Session;
+        const expired =
+          session.expires_at != null &&
+          new Date(session.expires_at).getTime() <= Date.now();
+
+        if (expired) {
+          await clearSession();
+        } else {
+          set({
+            token: session.token,
+            user: session.user,
+            tenant: session.tenant,
+            capabilities: session.capabilities ?? [],
+          });
+        }
       }
     } catch {
       // Corrupt session: start clean.
@@ -59,15 +62,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
-    await api.logout();
-    await clearSession();
-    set({
-      token: null,
-      user: null,
-      tenant: null,
-      capabilities: [],
-      hydrated: true,
-    });
+    try {
+      await api.logout();
+    } finally {
+      await clearSession();
+      set({
+        token: null,
+        user: null,
+        tenant: null,
+        capabilities: [],
+        hydrated: true,
+      });
+    }
   },
 }));
 

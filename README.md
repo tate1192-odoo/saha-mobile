@@ -23,6 +23,9 @@ Demo giriş:
 veya doğrudan **Demo olarak gir** butonu.
 
 > Bu sürümdeki tüm veriler mock'tur. Gerçek Odoo'ya bağlanmaz; sayfa yenilenince demo verileri sıfırlanır.
+>
+> Demo butonu yalnızca `__DEV__` veya `EXPO_PUBLIC_DEMO_MODE=true` build'de görünür.
+> Üretim build'inde alanlar boş başlar.
 
 ## Özellikler
 
@@ -79,11 +82,24 @@ docs/                # mimari, API, yol haritası, ekran görüntüleri
 
 ```bash
 npm run typecheck
+npm test
 npm run export:web
 npx expo-doctor
 ```
 
 Web önizlemede giriş → iş listesi → iş detayı → form → demo imza → tamamla/kapat akışı test edildi.
+
+## Web deploy
+
+`app.json` içinde `web.output: "single"` (SPA) kullanılır. Statik sunucuda tüm rotalar
+`index.html`'e fallback edilmelidir; aksi halde `/jobs` gibi adresler doğrudan açıldığında 404 döner.
+
+- `npx serve dist -s`
+- Nginx: `try_files $uri $uri/ /index.html;`
+
+## Lisans
+
+AGPL-3.0-only. Ayrıntı: [LICENSE](LICENSE).
 
 ## Sıradaki adım
 
