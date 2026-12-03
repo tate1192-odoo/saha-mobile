@@ -13,6 +13,8 @@ import { Button } from '@/src/components/Button';
 import { AppColors, darkColors, lightColors, radius, spacing } from '@/src/theme';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import {
+  SIGNATURE_HEIGHT,
+  SIGNATURE_WIDTH,
   type SignatureStroke,
   signatureToDataUrl,
 } from '@/src/utils/signature-image';
@@ -81,6 +83,8 @@ export function SignaturePad({ visible, title, onCancel, onSave }: Props) {
   );
 
   const hasInk = strokes.some((stroke) => stroke.length > 0);
+  // Keep the preview line as thick as the rasterized PNG (~1% of the width).
+  const strokeWidth = Math.max(2, (sizeRef.current.width || SIGNATURE_WIDTH) * 0.01);
 
   function handleSave() {
     const dataUrl = signatureToDataUrl(strokes);
@@ -134,7 +138,7 @@ export function SignaturePad({ visible, title, onCancel, onSave }: Props) {
                     key={`stroke-${index}`}
                     d={d}
                     stroke="#0F172A"
-                    strokeWidth={3.2}
+                    strokeWidth={strokeWidth}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     fill="none"
@@ -210,7 +214,7 @@ const createStyles = (colors: AppColors) =>
       color: colors.muted,
     },
     canvas: {
-      aspectRatio: 2.2,
+      aspectRatio: SIGNATURE_WIDTH / SIGNATURE_HEIGHT,
       minHeight: 150,
       borderRadius: radius.md,
       borderWidth: 1.5,

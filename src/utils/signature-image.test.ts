@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   encodeBase64,
+  rasterizeSignature,
   signatureToDataUrl,
   SIGNATURE_HEIGHT,
   SIGNATURE_WIDTH,
@@ -45,6 +46,34 @@ describe('signature image', () => {
     const view = new DataView(bytes.buffer);
     expect(view.getUint32(16)).toBe(SIGNATURE_WIDTH);
     expect(view.getUint32(20)).toBe(SIGNATURE_HEIGHT);
+  });
+
+  it('maps normalized points into the padded raster', () => {
+    const width = 100;
+    const height = 40;
+    const alphaAt = (bytes: Uint8Array, x: number, y: number) =>
+      bytes[(y * width + x) * 4 + 3];
+
+    const leftStroke = rasterizeSignature(
+      [
+        [
+          { x: 0.1, y: 0.5 },
+          { x: 0.2, y: 0.5 },
+        ],
+      ],
+      width,
+      height,
+    );
+
+    // x=16 + 0.15*68 ≈ 26, y=16 + 0.5*8 = 20.
+    expect(alphaAt(leftStroke, 26, 20)).toBe(255);
+    expect(alphaAt(leftStroke, 80, 20)).toBe(0);
+    expect(alphaAt(leftStroke, 26, 5)).toBe(0);
+
+    const cornerDot = rasterizeSignature([[{ x: 0, y: 0 }]], width, height);
+    // Padding is 16 px, so (0,0) lands on the first drawable pixel.
+    expect(alphaAt(cornerDot, 16, 16)).toBe(255);
+    expect(alphaAt(cornerDot, 0, 0)).toBe(0);
   });
 
   it('draws ink into the raster buffer', () => {

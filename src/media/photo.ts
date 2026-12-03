@@ -18,7 +18,7 @@ async function renderPhoto(
 ): Promise<{ base64: string; width: number; height: number }> {
   const result = await manipulateAsync(
     uri,
-    width > MAX_WIDTH ? [{ resize: { width: MAX_WIDTH } }] : [],
+    width > 0 ? [{ resize: { width } }] : [],
     { compress: quality, format: SaveFormat.JPEG, base64: true },
   );
 
@@ -28,8 +28,11 @@ async function renderPhoto(
 
 /**
  * Opens the camera (or the file picker on web), resizes the shot to a
- * field-friendly size and returns a JPEG data URL that can live in the
- * offline outbox.
+ * field-friendly size and returns a JPEG data URL.
+ *
+ * The caller stores the bytes in the blob store; the outbox/cache keep only
+ * `storedFormPhoto(photo)` metadata. A null result means the user cancelled
+ * the picker and is intentionally silent.
  */
 export async function captureFormPhoto(): Promise<FormPhoto | null> {
   if (Platform.OS !== 'web') {
@@ -55,7 +58,11 @@ export async function captureFormPhoto(): Promise<FormPhoto | null> {
   if (result.canceled || !result.assets?.[0]) return null;
 
   const asset = result.assets[0];
-  let rendered = await renderPhoto(asset.uri, asset.width ?? MAX_WIDTH, 0.6);
+  let rendered = await renderPhoto(
+    asset.uri,
+    Math.min(asset.width ?? MAX_WIDTH, MAX_WIDTH),
+    0.6,
+  );
 
   if (rendered.base64.length > MAX_BASE64_LENGTH) {
     rendered = await renderPhoto(asset.uri, 960, 0.45);
@@ -73,12 +80,10 @@ export async function captureFormPhoto(): Promise<FormPhoto | null> {
     id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     name: `Fotoğraf ${new Date().toLocaleTimeString('tr-TR')}`,
     data_url: dataUrl(rendered.base64),
+    mime: 'image/jpeg',
+    bytes: Math.round(rendered.base64.length * 0.75),
     width: rendered.width,
     height: rendered.height,
     created_at: new Date().toISOString(),
   };
-}
-
-export function photoDataUrl(photo: FormPhoto): string {
-  return photo.data_url;
 }

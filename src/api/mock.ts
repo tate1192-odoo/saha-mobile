@@ -13,6 +13,7 @@ import type {
   Tenant,
   User,
 } from './types';
+import { MAX_FORM_PHOTOS } from '@/src/media/limits';
 import { formatTime, isToday } from '@/src/utils/date';
 
 const CAPABILITIES: Capability[] = [
@@ -736,6 +737,9 @@ export async function addFormPhoto(
 
   const photos = form.photos ?? [];
   if (!photos.some((item) => item.id === photo.id)) {
+    if (photos.length >= MAX_FORM_PHOTOS) {
+      throw new Error(`Bir forma en fazla ${MAX_FORM_PHOTOS} fotoğraf eklenebilir.`);
+    }
     form.photos = [...photos, photo];
   }
   form.write_date = new Date().toISOString();

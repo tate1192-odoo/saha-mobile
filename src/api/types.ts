@@ -191,8 +191,15 @@ export interface FormPhoto {
   /** Client-generated id so offline photos stay idempotent. */
   id: string;
   name: string;
-  /** JPEG data URL (`data:image/jpeg;base64,...`). */
-  data_url: string;
+  /**
+   * JPEG data URL (`data:image/jpeg;base64,...`). Pending photos keep the
+   * bytes in the blob store instead, so this is optional until the server
+   * returns an inline/remote image.
+   */
+  data_url?: string;
+  mime?: string;
+  /** Decoded byte size, used for storage budgeting. */
+  bytes?: number;
   width?: number;
   height?: number;
   created_at: string;

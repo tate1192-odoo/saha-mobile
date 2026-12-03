@@ -13,6 +13,7 @@ import * as Network from 'expo-network';
 
 import { rawApi } from '@/src/api/raw';
 import { useAuthStore } from '@/src/auth/store';
+import { deleteBlob, readBlob } from './blobs';
 import { cacheForm, cacheJob } from './cache';
 import { flushOutbox } from './flush';
 import {
@@ -70,8 +71,14 @@ async function processOperation(operation: OutboxOperation): Promise<void> {
   }
 
   if (operation.type === 'form.photo') {
-    const form = await rawApi.addFormPhoto(operation.formId, operation.photo);
+    const dataUrl = await readBlob(operation.photo.id);
+    const form = await rawApi.addFormPhoto(
+      operation.formId,
+      dataUrl ? { ...operation.photo, data_url: dataUrl } : operation.photo,
+    );
     await cacheForm(form);
+    // The cached form now has the inline image, so the blob can go.
+    await deleteBlob(operation.photo.id).catch(() => undefined);
     return;
   }
 

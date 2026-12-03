@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   Modal,
   Pressable,
@@ -11,6 +12,8 @@ import {
 import type { FormPhoto } from '@/src/api/types';
 import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
+import { MAX_FORM_PHOTOS } from '@/src/media/limits';
+import { readBlob } from '@/src/offline/blobs';
 import { AppColors, darkColors, lightColors, radius, spacing } from '@/src/theme';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { formatDateTime } from '@/src/utils/date';
@@ -22,17 +25,79 @@ interface Props {
   disabled?: boolean;
 }
 
+function usePhotoUri(photo: FormPhoto): string | null {
+  const [uri, setUri] = useState<string | null>(photo.data_url ?? null);
+
+  useEffect(() => {
+    let active = true;
+    if (photo.data_url) {
+      setUri(photo.data_url);
+      return () => {
+        active = false;
+      };
+    }
+
+    setUri(null);
+    void readBlob(photo.id).then((value) => {
+      if (active) setUri(value);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [photo.data_url, photo.id]);
+
+  return uri;
+}
+
+function PhotoThumb({
+  photo,
+  onPress,
+}: {
+  photo: FormPhoto;
+  onPress: (photo: FormPhoto) => void;
+}) {
+  const { isDark } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
+  const uri = usePhotoUri(photo);
+
+  return (
+    <Pressable
+      accessibilityRole="imagebutton"
+      accessibilityLabel={photo.name}
+      onPress={() => onPress(photo)}
+      style={styles.thumbWrap}>
+      {uri ? (
+        <Image source={{ uri }} style={styles.thumb} />
+      ) : (
+        <ActivityIndicator color={styles.thumbHint.color} />
+      )}
+    </Pressable>
+  );
+}
+
 export function FormPhotos({ photos, onAdd, adding = false, disabled = false }: Props) {
   const { colors, isDark } = useTheme();
   const styles = isDark ? darkStyles : lightStyles;
-  const [preview, setPreview] = useState<FormPhoto | null>(null);
+  const [preview, setPreview] = useState<{ photo: FormPhoto; uri: string } | null>(
+    null,
+  );
+
+  const atLimit = photos.length >= MAX_FORM_PHOTOS;
+
+  async function openPreview(photo: FormPhoto) {
+    const uri = photo.data_url ?? (await readBlob(photo.id));
+    if (uri) setPreview({ photo, uri });
+  }
 
   return (
     <>
       <Card style={styles.card}>
         <View style={styles.header}>
           <Text style={styles.title}>Fotoğraflar</Text>
-          <Text style={styles.count}>{photos.length}</Text>
+          <Text style={styles.count}>
+            {photos.length}/{MAX_FORM_PHOTOS}
+          </Text>
         </View>
 
         {photos.length === 0 ? (
@@ -40,19 +105,18 @@ export function FormPhotos({ photos, onAdd, adding = false, disabled = false }: 
         ) : (
           <View style={styles.grid}>
             {photos.map((photo) => (
-              <Pressable
-                key={photo.id}
-                accessibilityRole="imagebutton"
-                accessibilityLabel={photo.name}
-                onPress={() => setPreview(photo)}
-                style={styles.thumbWrap}>
-                <Image source={{ uri: photo.data_url }} style={styles.thumb} />
-              </Pressable>
+              <PhotoThumb key={photo.id} photo={photo} onPress={openPreview} />
             ))}
           </View>
         )}
 
-        {disabled ? null : (
+        {atLimit ? (
+          <Text style={styles.limit}>
+            Bir forma en fazla {MAX_FORM_PHOTOS} fotoğraf eklenebilir.
+          </Text>
+        ) : null}
+
+        {disabled || atLimit ? null : (
           <Button
             title={adding ? 'Fotoğraf işleniyor…' : 'Fotoğraf çek'}
             variant="secondary"
@@ -78,12 +142,12 @@ export function FormPhotos({ photos, onAdd, adding = false, disabled = false }: 
           {preview ? (
             <>
               <Image
-                source={{ uri: preview.data_url }}
+                source={{ uri: preview.uri }}
                 style={styles.viewerImage}
                 resizeMode="contain"
               />
               <Text style={styles.viewerCaption}>
-                {preview.name} · {formatDateTime(preview.created_at)}
+                {preview.photo.name} · {formatDateTime(preview.photo.created_at)}
               </Text>
             </>
           ) : null}
@@ -130,10 +194,19 @@ const createStyles = (colors: AppColors) =>
       backgroundColor: colors.surfaceAlt,
       borderWidth: 1,
       borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     thumb: {
       width: '100%',
       height: '100%',
+    },
+    thumbHint: {
+      color: colors.muted,
+    },
+    limit: {
+      fontSize: 12,
+      color: colors.warning,
     },
     viewerOverlay: {
       flex: 1,

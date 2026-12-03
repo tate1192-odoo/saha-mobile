@@ -17,11 +17,14 @@ import {
   writeCache,
 } from '@/src/offline/cache';
 import { cacheKeys } from '@/src/offline/keys';
-import { isNetworkError } from './errors';
+import { MAX_FORM_PHOTOS, storedFormPhoto } from '@/src/media/limits';
+import { deleteBlob, saveBlob } from './blobs';
+import { isNetworkError, storageFullError } from './errors';
 import { isOnline } from '@/src/offline/network';
 import {
   createOperationId,
   enqueueOperation,
+  removeOperation,
   type FormSignType,
   type JobAction,
   type OutboxOperation,
@@ -65,9 +68,14 @@ async function queueJobStatus(id: number, action: JobAction): Promise<Job> {
   };
 
   await enqueueOperation(operation);
-  const updated = applyJobAction(job, action);
-  await cacheJob(updated);
-  return updated;
+  try {
+    const updated = applyJobAction(job, action);
+    await cacheJob(updated);
+    return updated;
+  } catch (error) {
+    await removeOperation(operation.id).catch(() => undefined);
+    throw storageFullError(error) ?? error;
+  }
 }
 
 async function queueJobLocation(id: number, location: GeoPoint): Promise<Job> {
@@ -83,9 +91,14 @@ async function queueJobLocation(id: number, location: GeoPoint): Promise<Job> {
   };
 
   await enqueueOperation(operation);
-  const updated = applyJobLocation(job, location);
-  await cacheJob(updated);
-  return updated;
+  try {
+    const updated = applyJobLocation(job, location);
+    await cacheJob(updated);
+    return updated;
+  } catch (error) {
+    await removeOperation(operation.id).catch(() => undefined);
+    throw storageFullError(error) ?? error;
+  }
 }
 
 type FormOperation = Extract<OutboxOperation, { formId: number }>;
@@ -95,9 +108,15 @@ async function queueFormOperation(operation: FormOperation): Promise<FormDetail>
   if (!form) throw offlineCacheError();
 
   await enqueueOperation(operation);
-  const updated = applyFormOperation(form, operation);
-  await cacheForm(updated);
-  return updated;
+  try {
+    const updated = applyFormOperation(form, operation);
+    await cacheForm(updated);
+    return updated;
+  } catch (error) {
+    // Do not leave an operation that the detail screen could not display.
+    await removeOperation(operation.id).catch(() => undefined);
+    throw storageFullError(error) ?? error;
+  }
 }
 
 export const offlineApi = {
@@ -253,23 +272,48 @@ export const offlineApi = {
   },
 
   async addFormPhoto(id: number, photo: FormPhoto): Promise<FormDetail> {
+    const cached = await cachedForm(id);
+    if (cached && (cached.photos?.length ?? 0) >= MAX_FORM_PHOTOS) {
+      throw new Error(
+        `Bir forma en fazla ${MAX_FORM_PHOTOS} fotoğraf eklenebilir.`,
+      );
+    }
+
+    if (await isOnline()) {
+      try {
+        const form = await rawApi.addFormPhoto(id, photo);
+        await cacheForm(form);
+        return form;
+      } catch (error) {
+        if (!isNetworkError(error)) {
+          throw storageFullError(error) ?? error;
+        }
+      }
+    }
+
+    if (!photo.data_url) {
+      throw new Error('Fotoğraf verisi eksik. Tekrar çekmeyi deneyin.');
+    }
+
+    try {
+      await saveBlob(photo.id, photo.data_url);
+    } catch (error) {
+      throw storageFullError(error) ?? error;
+    }
+
     const operation: OutboxOperation = {
       id: createOperationId(),
       type: 'form.photo',
       formId: id,
-      photo,
+      photo: storedFormPhoto(photo),
       createdAt: new Date().toISOString(),
     };
 
-    if (!(await isOnline())) return queueFormOperation(operation);
-
     try {
-      const form = await rawApi.addFormPhoto(id, photo);
-      await cacheForm(form);
-      return form;
+      return await queueFormOperation(operation);
     } catch (error) {
-      if (isNetworkError(error)) return queueFormOperation(operation);
-      throw error;
+      await deleteBlob(photo.id).catch(() => undefined);
+      throw storageFullError(error) ?? error;
     }
   },
 
