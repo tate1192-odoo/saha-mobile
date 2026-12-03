@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { api } from '@/src/api/client';
 import type { Capability, LoginInput, Session, Tenant, User } from '@/src/api/types';
+import { clearOfflineData } from '@/src/offline/cleanup';
+import { getOfflineScope, setOfflineScope } from '@/src/offline/scope';
 import { clearSession, loadSession, saveSession } from './storage';
 
 interface AuthState {
@@ -31,9 +33,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           session.expires_at != null &&
           new Date(session.expires_at).getTime() <= Date.now();
 
+        const scope = {
+          tenant: session.tenant.code,
+          user: session.user.id,
+        };
+
         if (expired) {
+          await clearOfflineData(scope);
           await clearSession();
+          setOfflineScope(null);
         } else {
+          setOfflineScope(scope);
           set({
             token: session.token,
             user: session.user,
@@ -41,9 +51,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             capabilities: session.capabilities ?? [],
           });
         }
+      } else {
+        setOfflineScope(null);
       }
     } catch {
       // Corrupt session: start clean.
+      setOfflineScope(null);
     } finally {
       set({ hydrated: true });
     }
@@ -51,6 +64,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   login: async (input) => {
     const session = await api.login(input);
+    const nextScope = { tenant: session.tenant.code, user: session.user.id };
+    const previousScope = getOfflineScope();
+
+    if (
+      previousScope &&
+      (previousScope.tenant !== nextScope.tenant ||
+        previousScope.user !== nextScope.user)
+    ) {
+      await clearOfflineData(previousScope);
+    }
+
+    setOfflineScope(nextScope);
     await saveSession(JSON.stringify(session));
     set({
       token: session.token,
@@ -62,17 +87,23 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    const scope = getOfflineScope();
     try {
       await api.logout();
     } finally {
-      await clearSession();
-      set({
-        token: null,
-        user: null,
-        tenant: null,
-        capabilities: [],
-        hydrated: true,
-      });
+      try {
+        if (scope) await clearOfflineData(scope);
+      } finally {
+        setOfflineScope(null);
+        await clearSession();
+        set({
+          token: null,
+          user: null,
+          tenant: null,
+          capabilities: [],
+          hydrated: true,
+        });
+      }
     }
   },
 }));

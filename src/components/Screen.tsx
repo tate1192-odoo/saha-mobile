@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppColors, darkColors, lightColors } from '@/src/theme';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { OfflineBanner } from './OfflineBanner';
 
 type Edge = 'top' | 'right' | 'bottom' | 'left';
 
@@ -18,6 +19,7 @@ export function Screen({ children, style, edges = ['top', 'left', 'right'] }: Pr
 
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
+      <OfflineBanner />
       <View style={[styles.content, style]}>{children}</View>
     </SafeAreaView>
   );

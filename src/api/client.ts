@@ -1,5 +1,5 @@
-// The app only talks to this object. When `field_operation_mobile` is ready,
-// replace `mockApi` with the HTTP implementation; screens and hooks stay as-is.
-import { mockApi } from './mock';
+// The app only talks to this object. HTTP implementation can replace it later;
+// screens and hooks stay as-is.
+import { offlineApi } from '@/src/offline/api';
 
-export const api = mockApi;
+export const api = offlineApi;

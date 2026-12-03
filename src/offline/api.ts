@@ -1,0 +1,251 @@
+import type {
+  FormDetail,
+  FormFilter,
+  FormValue,
+  Job,
+  JobFilter,
+} from '@/src/api/types';
+import { rawApi } from '@/src/api/raw';
+import {
+  cacheForm,
+  cacheFormDetail,
+  cacheJob,
+  cacheJobDetail,
+  readCache,
+  writeCache,
+} from '@/src/offline/cache';
+import { cacheKeys } from '@/src/offline/keys';
+import { isNetworkError } from './errors';
+import { isOnline } from '@/src/offline/network';
+import {
+  createOperationId,
+  enqueueOperation,
+  type FormSignType,
+  type JobAction,
+  type OutboxOperation,
+} from '@/src/offline/outbox';
+import { applyFormOperation, applyJobAction } from '@/src/offline/optimistic';
+
+function offlineCacheError(): Error {
+  return new Error('Çevrimdışısınız ve bu kayıt önbellekte yok.');
+}
+
+async function cachedJobs(filter: JobFilter): Promise<Job[] | null> {
+  return readCache<Job[]>(cacheKeys.jobs(filter));
+}
+
+async function cachedForms(filter: FormFilter): Promise<FormDetail[] | null> {
+  return readCache<FormDetail[]>(cacheKeys.forms(filter));
+}
+
+async function cachedJob(id: number): Promise<Job | null> {
+  return readCache<Job>(cacheKeys.job(id));
+}
+
+async function cachedForm(id: number): Promise<FormDetail | null> {
+  return readCache<FormDetail>(cacheKeys.form(id));
+}
+
+async function queueJobStatus(id: number, action: JobAction): Promise<Job> {
+  const job = await cachedJob(id);
+  if (!job) throw offlineCacheError();
+
+  const operation: OutboxOperation = {
+    id: createOperationId(),
+    type: 'job.status',
+    jobId: id,
+    action,
+    createdAt: new Date().toISOString(),
+  };
+
+  await enqueueOperation(operation);
+  const updated = applyJobAction(job, action);
+  await cacheJob(updated);
+  return updated;
+}
+
+type FormOperation = Extract<OutboxOperation, { formId: number }>;
+
+async function queueFormOperation(operation: FormOperation): Promise<FormDetail> {
+  const form = await cachedForm(operation.formId);
+  if (!form) throw offlineCacheError();
+
+  await enqueueOperation(operation);
+  const updated = applyFormOperation(form, operation);
+  await cacheForm(updated);
+  return updated;
+}
+
+export const offlineApi = {
+  ...rawApi,
+
+  async listJobs(filter: JobFilter): Promise<Job[]> {
+    if (!(await isOnline())) {
+      const cached = await cachedJobs(filter);
+      if (cached) return cached;
+      throw offlineCacheError();
+    }
+
+    try {
+      const jobs = await rawApi.listJobs(filter);
+      await writeCache(cacheKeys.jobs(filter), jobs);
+      await Promise.all(jobs.map((job) => cacheJobDetail(job)));
+      return jobs;
+    } catch (error) {
+      const cached = await cachedJobs(filter);
+      if (cached) return cached;
+      throw error;
+    }
+  },
+
+  async getJob(id: number): Promise<Job> {
+    if (!(await isOnline())) {
+      const cached = await cachedJob(id);
+      if (cached) return cached;
+      throw offlineCacheError();
+    }
+
+    try {
+      const job = await rawApi.getJob(id);
+      await cacheJob(job);
+      return job;
+    } catch (error) {
+      const cached = await cachedJob(id);
+      if (cached) return cached;
+      throw error;
+    }
+  },
+
+  async updateJobStatus(id: number, action: JobAction): Promise<Job> {
+    if (!(await isOnline())) return queueJobStatus(id, action);
+
+    try {
+      const job = await rawApi.updateJobStatus(id, action);
+      await cacheJob(job);
+      return job;
+    } catch (error) {
+      if (isNetworkError(error)) return queueJobStatus(id, action);
+      throw error;
+    }
+  },
+
+  async listForms(filter: FormFilter): Promise<FormDetail[]> {
+    if (!(await isOnline())) {
+      const cached = await cachedForms(filter);
+      if (cached) return cached;
+      throw offlineCacheError();
+    }
+
+    try {
+      const forms = await rawApi.listForms(filter);
+      await writeCache(cacheKeys.forms(filter), forms);
+      await Promise.all(forms.map((form) => cacheFormDetail(form)));
+      return forms;
+    } catch (error) {
+      const cached = await cachedForms(filter);
+      if (cached) return cached;
+      throw error;
+    }
+  },
+
+  async getForm(id: number): Promise<FormDetail> {
+    if (!(await isOnline())) {
+      const cached = await cachedForm(id);
+      if (cached) return cached;
+      throw offlineCacheError();
+    }
+
+    try {
+      const form = await rawApi.getForm(id);
+      await cacheForm(form);
+      return form;
+    } catch (error) {
+      const cached = await cachedForm(id);
+      if (cached) return cached;
+      throw error;
+    }
+  },
+
+  async saveForm(id: number, fields: Record<string, FormValue>): Promise<FormDetail> {
+    const operation: OutboxOperation = {
+      id: createOperationId(),
+      type: 'form.save',
+      formId: id,
+      fields,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (!(await isOnline())) return queueFormOperation(operation);
+
+    try {
+      const form = await rawApi.saveForm(id, fields);
+      await cacheForm(form);
+      return form;
+    } catch (error) {
+      if (isNetworkError(error)) return queueFormOperation(operation);
+      throw error;
+    }
+  },
+
+  async signForm(id: number, signType: FormSignType, name: string): Promise<FormDetail> {
+    const operation: OutboxOperation = {
+      id: createOperationId(),
+      type: 'form.sign',
+      formId: id,
+      signType,
+      name,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (!(await isOnline())) return queueFormOperation(operation);
+
+    try {
+      const form = await rawApi.signForm(id, signType, name);
+      await cacheForm(form);
+      return form;
+    } catch (error) {
+      if (isNetworkError(error)) return queueFormOperation(operation);
+      throw error;
+    }
+  },
+
+  async completeForm(id: number): Promise<FormDetail> {
+    const operation: OutboxOperation = {
+      id: createOperationId(),
+      type: 'form.complete',
+      formId: id,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (!(await isOnline())) return queueFormOperation(operation);
+
+    try {
+      const form = await rawApi.completeForm(id);
+      await cacheForm(form);
+      return form;
+    } catch (error) {
+      if (isNetworkError(error)) return queueFormOperation(operation);
+      throw error;
+    }
+  },
+
+  async closeForm(id: number): Promise<FormDetail> {
+    const operation: OutboxOperation = {
+      id: createOperationId(),
+      type: 'form.close',
+      formId: id,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (!(await isOnline())) return queueFormOperation(operation);
+
+    try {
+      const form = await rawApi.closeForm(id);
+      await cacheForm(form);
+      return form;
+    } catch (error) {
+      if (isNetworkError(error)) return queueFormOperation(operation);
+      throw error;
+    }
+  },
+};
