@@ -12,6 +12,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as Network from 'expo-network';
 
 import { useAuthStore } from '@/src/auth/store';
+import { sweepOrphanBlobs } from './blob-gc';
 import { flushOutbox } from './flush';
 import { processOperation } from './sync-ops';
 import {
@@ -97,6 +98,14 @@ export function SyncProvider({ children }: PropsWithChildren) {
       void refreshPending();
     });
   }, [refreshPending, token]);
+
+  // Remove blobs left behind by a crash between saveBlob and enqueue.
+  useEffect(() => {
+    if (!token) return;
+    void sweepOrphanBlobs().catch((error) => {
+      console.warn('[offline] blob sweep failed', error);
+    });
+  }, [token]);
 
   useEffect(() => {
     if (online && token && pending > 0) {

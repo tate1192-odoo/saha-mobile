@@ -1,4 +1,5 @@
 import { rawApi } from '@/src/api/raw';
+import { releaseFormBlobs } from './blob-gc';
 import { readBlob } from './blobs';
 import { cacheForm, cacheJob } from './cache';
 import type { OutboxOperation } from './outbox';
@@ -18,6 +19,7 @@ export interface SyncDeps {
   cacheForm: typeof cacheForm;
   cacheJob: typeof cacheJob;
   readBlob: typeof readBlob;
+  releaseFormBlobs: typeof releaseFormBlobs;
   warn?: (message: string, error: unknown) => void;
 }
 
@@ -26,6 +28,7 @@ const defaultDeps: SyncDeps = {
   cacheForm,
   cacheJob,
   readBlob,
+  releaseFormBlobs,
   warn: (message, error) => console.warn(message, error),
 };
 
@@ -37,11 +40,13 @@ const defaultDeps: SyncDeps = {
 async function safeCache(
   task: () => Promise<void>,
   warn: SyncDeps['warn'],
-): Promise<void> {
+): Promise<boolean> {
   try {
     await task();
+    return true;
   } catch (error) {
     warn?.('[offline] cache write failed after sync', error);
+    return false;
   }
 }
 
@@ -101,6 +106,9 @@ export async function processOperation(
 
   if (operation.type === 'form.close') {
     const form = await deps.api.closeForm(operation.formId);
-    await safeCache(() => deps.cacheForm(form), deps.warn);
+    const cached = await safeCache(() => deps.cacheForm(form), deps.warn);
+    if (cached) {
+      await deps.releaseFormBlobs(operation.formId).catch(() => undefined);
+    }
   }
 }

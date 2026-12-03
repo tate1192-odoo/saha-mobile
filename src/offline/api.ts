@@ -18,6 +18,7 @@ import {
 } from '@/src/offline/cache';
 import { cacheKeys } from '@/src/offline/keys';
 import { MAX_FORM_PHOTOS, storedFormPhoto } from '@/src/media/limits';
+import { releaseFormBlobs } from './blob-gc';
 import { deleteBlob, saveBlob } from './blobs';
 import { isNetworkError, storageFullError } from './errors';
 import { isOnline } from '@/src/offline/network';
@@ -356,14 +357,23 @@ export const offlineApi = {
       createdAt: new Date().toISOString(),
     };
 
-    if (!(await isOnline())) return queueFormOperation(operation);
+    if (!(await isOnline())) {
+      const form = await queueFormOperation(operation);
+      await releaseFormBlobs(id).catch(() => undefined);
+      return form;
+    }
 
     try {
       const form = await rawApi.closeForm(id);
       await cacheForm(form);
+      await releaseFormBlobs(id).catch(() => undefined);
       return form;
     } catch (error) {
-      if (isNetworkError(error)) return queueFormOperation(operation);
+      if (isNetworkError(error)) {
+        const form = await queueFormOperation(operation);
+        await releaseFormBlobs(id).catch(() => undefined);
+        return form;
+      }
       throw error;
     }
   },
