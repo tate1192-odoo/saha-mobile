@@ -20,6 +20,8 @@ export type Capability =
 export interface Tenant {
   code: string;
   name: string;
+  serverUrl?: string;
+  database?: string;
   branding?: {
     primaryColor?: string;
     logoUrl?: string;
@@ -82,7 +84,8 @@ export interface Job {
 }
 
 export interface LoginInput {
-  tenantCode: string;
+  serverUrl: string;
+  database: string;
   email: string;
   password: string;
   deviceName?: string;
