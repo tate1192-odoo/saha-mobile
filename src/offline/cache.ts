@@ -50,15 +50,37 @@ export async function cacheJob(job: Job): Promise<void> {
   );
 }
 
+/**
+ * Photo bytes stay in the blob store. Cache records keep only the metadata so
+ * a form is not duplicated as 4 inline copies (detail + 3 filter lists).
+ */
+function withoutPhotoBytes(form: FormDetail): FormDetail {
+  if (!form.photos?.length) return form;
+  return {
+    ...form,
+    photos: form.photos.map(({ data_url: _dataUrl, ...photo }) => photo),
+  };
+}
+
+/** Lists only need status/customer badges, so drop the photo metadata too. */
+function listFormView(form: FormDetail): FormDetail {
+  const detail = withoutPhotoBytes(form);
+  if (!detail.photos?.length) return detail;
+  return { ...detail, photos: undefined };
+}
+
 export async function cacheFormDetail(form: FormDetail): Promise<void> {
-  await writeCache(cacheKeys.form(form.id), form);
+  await writeCache(cacheKeys.form(form.id), withoutPhotoBytes(form));
 }
 
 export async function cacheForm(form: FormDetail): Promise<void> {
-  await cacheFormDetail(form);
+  const detail = withoutPhotoBytes(form);
+  await writeCache(cacheKeys.form(detail.id), detail);
+
+  const listView = listFormView(detail);
   await Promise.all(
     FORM_FILTERS.map((filter) =>
-      replaceInList(cacheKeys.forms(filter), form, (item) =>
+      replaceInList(cacheKeys.forms(filter), listView, (item) =>
         formMatchesFilter(item, filter),
       ),
     ),

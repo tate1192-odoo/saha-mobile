@@ -80,6 +80,8 @@ export interface Job {
   team: Team;
   description?: string;
   forms: FormSummary[];
+  /** Location captured on the device when the crew starts the job. */
+  location?: GeoPoint;
   write_date: string;
 }
 
@@ -173,6 +175,36 @@ export interface SignatureInfo {
   signed: boolean;
   name?: string;
   signed_on?: string;
+  /** PNG data URL (`data:image/png;base64,...`) drawn on the device. */
+  image?: string;
+}
+
+export interface GeoPoint {
+  lat: number;
+  lng: number;
+  /** Accuracy radius in metres, when the device reports it. */
+  accuracy?: number;
+  captured_at: string;
+  /** `last_known` is only used when the fresh fix times out. */
+  source?: 'device' | 'last_known';
+}
+
+export interface FormPhoto {
+  /** Client-generated id so offline photos stay idempotent. */
+  id: string;
+  name: string;
+  /**
+   * JPEG data URL (`data:image/jpeg;base64,...`). Pending photos keep the
+   * bytes in the blob store instead, so this is optional until the server
+   * returns an inline/remote image.
+   */
+  data_url?: string;
+  mime?: string;
+  /** Decoded byte size, used for storage budgeting. */
+  bytes?: number;
+  width?: number;
+  height?: number;
+  created_at: string;
 }
 
 export interface FormDetail extends FormSummary {
@@ -184,4 +216,5 @@ export interface FormDetail extends FormSummary {
     customer: SignatureInfo;
     staff: SignatureInfo;
   };
+  photos?: FormPhoto[];
 }

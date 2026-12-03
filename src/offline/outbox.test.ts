@@ -15,12 +15,14 @@ vi.mock('@/src/storage/local', () => {
 
 vi.mock('./keys', () => ({
   outboxKey: () => 'test.outbox',
+  blobKey: (id: string) => `test.blob.${id}`,
 }));
 
 vi.mock('./scope', () => ({
   getOfflineScope: () => ({ tenant: 'test', user: 1 }),
 }));
 
+import { readBlob, saveBlob } from './blobs';
 import {
   clearFailedOperations,
   clearOutbox,
@@ -69,6 +71,45 @@ describe('offline outbox', () => {
 
     const operations = await getOutbox();
     expect(operations.map((operation) => operation.id)).toEqual(['second']);
+  });
+
+  it('keeps the blob after a successful photo operation leaves the outbox', async () => {
+    await saveBlob('photo-1', 'data:image/jpeg;base64,abc');
+    await enqueueOperation({
+      id: 'photo-op',
+      type: 'form.photo',
+      formId: 55,
+      photo: {
+        id: 'photo-1',
+        name: 'Fotoğraf',
+        created_at: new Date().toISOString(),
+      },
+      createdAt: new Date().toISOString(),
+    });
+
+    await removeOperation('photo-op');
+
+    expect(await readBlob('photo-1')).toContain('data:image/jpeg');
+  });
+
+  it('deletes the photo blob when a failed photo operation is cleared', async () => {
+    await saveBlob('photo-1', 'data:image/jpeg;base64,abc');
+    await enqueueOperation({
+      id: 'photo-op',
+      type: 'form.photo',
+      formId: 55,
+      photo: {
+        id: 'photo-1',
+        name: 'Fotoğraf',
+        created_at: new Date().toISOString(),
+      },
+      createdAt: new Date().toISOString(),
+    });
+    await markOperationFailed('photo-op', 'invalid');
+
+    await clearFailedOperations();
+
+    expect(await readBlob('photo-1')).toBeNull();
   });
 
   it('marks failed operations and can retry or clear them', async () => {

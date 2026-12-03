@@ -14,3 +14,8 @@ export const cacheKeys = {
 export function outboxKey(): string {
   return `${scopePrefix()}outbox.v1`;
 }
+
+/** Photo/signature bytes live outside the outbox JSON to keep writes small. */
+export function blobKey(id: string): string {
+  return `${scopePrefix()}blob.${id}`;
+}

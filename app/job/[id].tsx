@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -18,7 +19,9 @@ import { AppBar } from '@/src/components/AppBar';
 import { FormStatusBadge, JobStatusBadge } from '@/src/components/Badge';
 import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
+import { LocationCard } from '@/src/components/LocationCard';
 import { Screen } from '@/src/components/Screen';
+import { captureCurrentLocation } from '@/src/gps/location';
 import { AppColors, darkColors, lightColors, radius, spacing } from '@/src/theme';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { confirmAction } from '@/src/utils/confirm';
@@ -34,6 +37,7 @@ export default function JobDetailScreen() {
   const rawId = params.id;
   const id = Number(Array.isArray(rawId) ? rawId[0] : rawId);
   const canExecute = useCapability('jobs.execute');
+  const canTrack = useCapability('gps.track');
   const queryClient = useQueryClient();
 
   const { data: job, isLoading, isError, error } = useQuery({
@@ -54,6 +58,36 @@ export default function JobDetailScreen() {
     },
     onError: (caught) => {
       showMessage('Hata', caught instanceof Error ? caught.message : 'İşlem yapılamadı.');
+    },
+  });
+
+  const locationAbortRef = useRef<AbortController | null>(null);
+
+  const locationMutation = useMutation({
+    mutationFn: async () => {
+      const controller = new AbortController();
+      locationAbortRef.current = controller;
+
+      try {
+        const location = await captureCurrentLocation(controller.signal);
+        return await api.saveJobLocation(id, location);
+      } finally {
+        if (locationAbortRef.current === controller) {
+          locationAbortRef.current = null;
+        }
+      }
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.job(id) });
+      void queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      showMessage('Konum alındı', 'Konum iş kaydına eklendi.');
+    },
+    onError: (caught) => {
+      if (caught instanceof Error && caught.name === 'AbortError') return;
+      showMessage(
+        'Konum alınamadı',
+        caught instanceof Error ? caught.message : 'Cihaz konumu okunamadı.',
+      );
     },
   });
 
@@ -147,6 +181,14 @@ export default function JobDetailScreen() {
             <Text style={styles.description}>{job.description}</Text>
           </Card>
         ) : null}
+
+        <LocationCard
+          location={job.location}
+          canTrack={canTrack && !['done', 'cancel'].includes(job.status)}
+          loading={locationMutation.isPending}
+          onCapture={() => locationMutation.mutate()}
+          onCancel={() => locationAbortRef.current?.abort()}
+        />
 
         <Card style={styles.section}>
           <View style={styles.rowBetween}>

@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  addFormPhoto,
   closeForm,
   completeForm,
   listDatabases,
   login,
   resetMockState,
   saveForm,
+  saveJobLocation,
   signForm,
   updateJobStatus,
 } from './mock';
@@ -58,6 +60,47 @@ describe('mock API state machine', () => {
     const form = await closeForm(55);
     expect(form.status).toBe('done');
     expect(form.signed).toBe(true);
+  });
+
+  it('stores the drawn signature image', async () => {
+    const image = 'data:image/png;base64,abc';
+    const form = await signForm(55, 'customer', 'Müşteri', image);
+    expect(form.signatures.customer.image).toBe(image);
+  });
+
+  it('adds a photo once and keeps the form writable', async () => {
+    const photo = {
+      id: 'photo-1',
+      name: 'Fotoğraf',
+      data_url: 'data:image/jpeg;base64,abc',
+      created_at: new Date().toISOString(),
+    };
+
+    await addFormPhoto(55, photo);
+    const form = await addFormPhoto(55, photo);
+    expect(form.photos).toHaveLength(1);
+  });
+
+  it('stores a captured job location', async () => {
+    const location = {
+      lat: 41.0082,
+      lng: 28.9784,
+      accuracy: 8,
+      captured_at: new Date().toISOString(),
+    };
+
+    const job = await saveJobLocation(101, location);
+    expect(job.location).toEqual(location);
+  });
+
+  it('does not change the location of a closed job', async () => {
+    await expect(
+      saveJobLocation(103, {
+        lat: 41,
+        lng: 29,
+        captured_at: new Date().toISOString(),
+      }),
+    ).rejects.toThrow(/Kapanmış iş/);
   });
 
   it('rejects completion when required fields are empty', async () => {

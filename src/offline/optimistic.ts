@@ -1,4 +1,4 @@
-import type { FormDetail, Job } from '@/src/api/types';
+import type { FormDetail, GeoPoint, Job } from '@/src/api/types';
 import type { JobAction, OutboxOperation } from './outbox';
 
 export function applyJobAction(
@@ -10,6 +10,18 @@ export function applyJobAction(
     ...job,
     status: action === 'start' ? 'progress' : action === 'done' ? 'done' : 'cancel',
     end_date: action === 'done' ? now.toISOString() : job.end_date,
+    write_date: now.toISOString(),
+  };
+}
+
+export function applyJobLocation(
+  job: Job,
+  location: GeoPoint,
+  now = new Date(),
+): Job {
+  return {
+    ...job,
+    location,
     write_date: now.toISOString(),
   };
 }
@@ -36,12 +48,23 @@ export function applyFormOperation(
         signed: true,
         name: operation.name,
         signed_on: timestamp,
+        ...(operation.image ? { image: operation.image } : {}),
       },
     };
     return {
       ...form,
       signatures,
       signed: signatures.customer.signed && signatures.staff.signed,
+      write_date: timestamp,
+    };
+  }
+
+  if (operation.type === 'form.photo') {
+    const photos = form.photos ?? [];
+    const exists = photos.some((photo) => photo.id === operation.photo.id);
+    return {
+      ...form,
+      photos: exists ? photos : [...photos, operation.photo],
       write_date: timestamp,
     };
   }

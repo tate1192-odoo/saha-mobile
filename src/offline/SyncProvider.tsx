@@ -11,16 +11,14 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import * as Network from 'expo-network';
 
-import { rawApi } from '@/src/api/raw';
 import { useAuthStore } from '@/src/auth/store';
-import { cacheForm, cacheJob } from './cache';
 import { flushOutbox } from './flush';
+import { processOperation } from './sync-ops';
 import {
   clearFailedOperations,
   getOutbox,
   markOperationAttempt,
   markOperationFailed,
-  OutboxOperation,
   removeOperation,
   retryFailedOperations,
   subscribeOutbox,
@@ -38,42 +36,6 @@ interface SyncContextValue {
 }
 
 const SyncContext = createContext<SyncContextValue | null>(null);
-
-async function processOperation(operation: OutboxOperation): Promise<void> {
-  if (operation.type === 'job.status') {
-    const job = await rawApi.updateJobStatus(operation.jobId, operation.action);
-    await cacheJob(job);
-    return;
-  }
-
-  if (operation.type === 'form.save') {
-    const form = await rawApi.saveForm(operation.formId, operation.fields);
-    await cacheForm(form);
-    return;
-  }
-
-  if (operation.type === 'form.sign') {
-    const form = await rawApi.signForm(
-      operation.formId,
-      operation.signType,
-      operation.name,
-    );
-    await cacheForm(form);
-    return;
-  }
-
-  if (operation.type === 'form.complete') {
-    const form = await rawApi.completeForm(operation.formId);
-    await cacheForm(form);
-    return;
-  }
-
-  if (operation.type === 'form.close') {
-    const form = await rawApi.closeForm(operation.formId);
-    await cacheForm(form);
-  }
-}
-
 
 export function SyncProvider({ children }: PropsWithChildren) {
   const networkState = Network.useNetworkState();

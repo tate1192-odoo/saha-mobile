@@ -1,3 +1,28 @@
+export function isStorageQuotaError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+
+  const candidate = error as {
+    name?: string;
+    code?: number;
+    message?: string;
+  };
+
+  return (
+    candidate.name === 'QuotaExceededError' ||
+    candidate.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    candidate.code === 22 ||
+    candidate.code === 1014 ||
+    /quota/i.test(candidate.message ?? '')
+  );
+}
+
+export function storageFullError(error: unknown): Error | null {
+  if (!isStorageQuotaError(error)) return null;
+  return new Error(
+    'Cihaz depolama alanı dolu. Eski fotoğrafları silip tekrar deneyin.',
+  );
+}
+
 export function isNetworkError(error: unknown): boolean {
   if (error instanceof TypeError) return true;
 

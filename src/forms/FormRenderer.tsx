@@ -1,4 +1,12 @@
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import type {
   FormField,
   FormLine,
@@ -84,9 +92,21 @@ export function FormRenderer({
       return (
         <View key={field.key} style={styles.fieldBlock}>
           <Text style={styles.label}>{field.label}</Text>
-          <View style={[styles.signatureBox, info.signed ? styles.signatureSigned : null]}>
+          <View
+            style={[
+              styles.signatureBox,
+              info.signed ? styles.signatureSigned : null,
+              info.image ? styles.signatureImageBox : null,
+            ]}>
             {info.signed ? (
               <>
+                {info.image ? (
+                  <Image
+                    source={{ uri: info.image }}
+                    style={styles.signatureImage}
+                    resizeMode="contain"
+                  />
+                ) : null}
                 <Text style={styles.signatureName}>{info.name ?? 'İmzalandı'}</Text>
                 {info.signed_on ? (
                   <Text style={styles.signatureMeta}>{formatDateTime(info.signed_on)}</Text>
@@ -98,7 +118,7 @@ export function FormRenderer({
           </View>
           {!signDisabled && !info.signed ? (
             <Pressable onPress={() => onSign(type)} style={styles.demoButton}>
-              <Text style={styles.demoButtonText}>Demo imza ekle</Text>
+              <Text style={styles.demoButtonText}>İmzala</Text>
             </Pressable>
           ) : null}
         </View>
@@ -448,6 +468,14 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     borderStyle: 'solid',
     borderColor: colors.success,
     backgroundColor: colors.successSoft,
+  },
+  signatureImageBox: {
+    backgroundColor: colors.white,
+  },
+  signatureImage: {
+    width: '100%',
+    height: 72,
+    marginBottom: 2,
   },
   signatureName: {
     fontSize: 15,
