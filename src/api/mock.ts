@@ -31,6 +31,8 @@ const CAPABILITIES: Capability[] = [
 const TENANT: Tenant = {
   code: 'musteri-a',
   name: 'Müşteri A',
+  serverUrl: 'https://musteri-a.example.com',
+  database: 'musteri_a',
   branding: { primaryColor: '#0F766E' },
 };
 
@@ -527,20 +529,51 @@ function attachForms(job: Job): Job {
   };
 }
 
+function normalizeServerUrl(value: string): string {
+  return value.trim().replace(/\/+$/, '');
+}
+
+function serverIsValid(serverUrl: string): boolean {
+  return /^https?:\/\/[^\s]+$/i.test(serverUrl);
+}
+
+export async function listDatabases(serverUrl: string): Promise<string[]> {
+  await delay(500);
+  const normalized = normalizeServerUrl(serverUrl);
+  if (!serverIsValid(normalized)) {
+    throw new Error('Geçerli bir sunucu adresi gir (https://...).');
+  }
+  return ['musteri_a', 'musteri_b', 'demo'];
+}
+
 export async function login(input: LoginInput): Promise<Session> {
   await delay(450);
 
-  if (!['musteri-a', 'demo'].includes(input.tenantCode.trim().toLowerCase())) {
-    throw new Error('Demo tenant kodu: musteri-a');
+  const serverUrl = normalizeServerUrl(input.serverUrl);
+  const database = input.database.trim();
+
+  if (!serverIsValid(serverUrl)) {
+    throw new Error('Geçerli bir sunucu adresi gir (https://...).');
+  }
+  if (!database) {
+    throw new Error('Veritabanı adı zorunlu.');
   }
   if (!input.email.trim() || !input.password.trim()) {
     throw new Error('E-posta ve şifre zorunlu.');
   }
 
+  const tenant: Tenant = {
+    ...TENANT,
+    code: database,
+    name: database === 'musteri_a' ? 'Müşteri A' : database === 'demo' ? 'Demo' : database,
+    serverUrl,
+    database,
+  };
+
   return {
     token: `mock-token-${Date.now()}`,
     user: USER,
-    tenant: TENANT,
+    tenant,
     capabilities: CAPABILITIES,
     expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
   };
@@ -735,6 +768,7 @@ export async function closeForm(id: number): Promise<FormDetail> {
 }
 
 export const mockApi = {
+  listDatabases,
   login,
   logout,
   bootstrap,

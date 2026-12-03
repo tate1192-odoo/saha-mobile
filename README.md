@@ -16,7 +16,8 @@ Demo giriş:
 
 | Alan | Değer |
 |---|---|
-| Şirket kodu | `demo` |
+| Sunucu adresi | `https://musteri-a.example.com` |
+| Veritabanı | `musteri_a` |
 | E-posta | `saha@example.com` |
 | Şifre | `demo` |
 
@@ -29,7 +30,7 @@ veya doğrudan **Demo olarak gir** butonu.
 
 ## Özellikler
 
-- **Giriş:** tenant kodu + e-posta/şifre; demo giriş; oturum `SecureStore`'da (web'de `localStorage`).
+- **Giriş:** sunucu adresi → veritabanı → kullanıcı/şifre; demo giriş; oturum `SecureStore`'da (web'de `localStorage`).
 - **İşlerim:** Bugün / Yaklaşan / Tümü filtreleri, durum rozetleri, öncelik, ekip, adres.
 - **İş detayı:** müşteri, adres, harita/yol tarifi, plan, açıklama, bağlı formlar; **Servise başla** / **İşi bitir**.
 - **Formlarım:** Açık / Tamamlanan / Tümü; form merkezli ve işe bağlı formlar.
@@ -46,6 +47,14 @@ veya doğrudan **Demo olarak gir** butonu.
   <img src="docs/screenshots/jobs.png" width="210" alt="İşlerim" />
   <img src="docs/screenshots/job-detail.png" width="210" alt="İş detayı" />
   <img src="docs/screenshots/form-signed.png" width="210" alt="Form ve imza" />
+</p>
+
+Giriş akışı (URL → veritabanı → kimlik bilgileri):
+
+<p>
+  <img src="docs/screenshots/login.png" width="210" alt="Sunucu" />
+  <img src="docs/screenshots/login-database.png" width="210" alt="Veritabanı" />
+  <img src="docs/screenshots/login-credentials.png" width="210" alt="Giriş" />
 </p>
 
 Koyu tema:

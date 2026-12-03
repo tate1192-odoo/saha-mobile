@@ -1,7 +1,7 @@
 # Mobil API Taslağı
 
 > Durum: taslak · Tarih: 2026-12-02
-> Base URL: `https://<tenant>.example.com/api/mobile/v1`
+> Base URL: `https://<server>/api/mobile/v1`
 > Modül: `field_operation_mobile`
 
 ## 1. İlkeler
@@ -20,6 +20,8 @@
 ```
 POST /auth/login
 {
+  "server_url": "https://musteri-a.example.com",
+  "db": "musteri_a",
   "login": "worker@example.com",
   "password": "...",
   "device_name": "Ali - Samsung A54",
@@ -34,11 +36,17 @@ Yanıt:
   "token": "opaque-random-token",
   "expires_at": "2026-03-02T12:00:00Z",
   "user": {"id": 12, "name": "Ali Veli"},
-  "tenant": {"code": "demo", "name": "Demo"},
+  "tenant": {
+    "code": "musteri_a",
+    "name": "Müşteri A",
+    "server_url": "https://musteri-a.example.com",
+    "database": "musteri_a"
+  },
   "capabilities": ["jobs.view", "jobs.execute", "forms.fill"]
 }
 ```
 
+- `POST /auth/databases` → `{server_url}` ile veritabanı listesi (Odoo `list_db` kapalıysa 403; app elle girişe düşer).
 - `POST /auth/refresh` → süre uzat.
 - `POST /auth/logout` → token iptal.
 - `GET /me` → profil + yetenekler.
