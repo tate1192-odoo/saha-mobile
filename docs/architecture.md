@@ -1,0 +1,145 @@
+# Mimari
+
+> Durum: hedef mimari taslağı; Expo iskeleti mevcut, gerçek API henüz yok.
+
+## 1. İlkeler
+
+1. **Tek mobil uygulama:** Android + iOS aynı kod tabanı.
+2. **Backend tek doğruluk kaynağı:** iş kuralları, yetkiler ve veri Odoo'da kalır.
+3. **İnce mobil API:** app Odoo iç alan adlarına değil, sürümlü bir sözleşmeye bağlanır.
+4. **Tenant-aware:** uygulama birden fazla Odoo veritabanına bağlanabilir; token tenant'a bağlıdır.
+5. **Offline-first:** saha bağlantısı kopabilir; form/imza/foto kaybolmaz.
+6. **Geriye uyumluluk:** app eski API sürümleriyle de çalışabilir.
+
+## 2. Katmanlar
+
+```
+[Mobil app — Expo/React Native]
+        │ HTTPS / JSON (/api/mobile/v1)
+        ▼
+[Odoo 19 + mobil API modülü]
+   ├─ iş (field.operation)
+   ├─ form (field.operation.forms)
+   ├─ sektör modülleri (pest / disinfect / grease duct)
+   └─ PostgreSQL + filestore
+```
+
+| Katman | Sorumluluk |
+|---|---|
+| Mobil app | Ekran, offline önbellek, kamera/imza/GPS, push, tenant seçimi |
+| Odoo mobil API | Mobil sözleşme, token, capability, sync, medya |
+| Odoo | İş kuralları, yetkiler, form/imza, stok, rapor |
+| PostgreSQL | Tenant verisi |
+
+## 3. Mobil uygulama yapısı
+
+```
+app/                       # expo-router ekranları
+  (tabs)/                  # İşlerim, Formlarım, Profil
+  job/[id].tsx             # İş detayı
+  form/[id].tsx            # Form detayı
+src/
+  api/                     # tipler, mock API, query key'leri
+  auth/                    # SecureStore + Zustand
+  components/              # ortak UI
+  forms/                   # şema tabanlı FormRenderer
+  theme/                   # renkler, boşluklar
+  utils/                   # tarih, etiket, onay
+```
+
+### Tenant onboarding
+
+1. Kullanıcı uygulamayı açar.
+2. **QR** okutur veya şirket kodu girer.
+3. App tenant URL'sini çözer.
+4. Login → token; `bootstrap` ile yetenekler ve marka bilgisi gelir.
+5. Local SQLite tenant başına ayrı dosyada açılır.
+
+### Çok tenant davranışı
+
+- Token tenant veritabanına bağlı.
+- Local DB tenant başına ayrı; çıkışta temizlenir.
+- Push token tenant bazında kaydedilir; bildirimde tenant ID taşınır.
+- Kullanıcı birden fazla tenant'a üyeyse hesap değiştirebilir; veriler karışmaz.
+
+## 4. Kimlik doğrulama
+
+- Login → opak cihaz token'ı.
+- DB'de yalnız SHA-256 hash'i; `expires_at`, `revoked`, `device_name`, `platform`, `last_used_at`.
+- Şifre değişimi / pasif kullanıcı → token iptali.
+- İstekler: `Authorization: Bearer <token>`.
+- Token native'de yalnızca `SecureStore`'da; loglarda yok.
+- Web önizlemede `localStorage` kullanılır (XSS'e açık). Bu yalnızca dahili önizleme içindir;
+  üretim web hedefinde httpOnly cookie veya native uygulama tercih edilmelidir.
+
+## 5. Capability modeli
+
+`GET /bootstrap` yanıtı:
+
+```json
+{
+  "tenant": {"code": "demo", "name": "Demo", "branding": {}},
+  "user": {"id": 12, "name": "Ali", "groups": []},
+  "capabilities": [
+    "jobs.view",
+    "jobs.execute",
+    "forms.view",
+    "forms.fill",
+    "forms.sign",
+    "gps.track"
+  ],
+  "api_version": "v1",
+  "min_app_version": "1.2.0"
+}
+```
+
+App Odoo grup adlarını bilmez; yalnızca bu listeye göre sekme/aksiyon gösterir.
+Sunucu her istekte yetkiyi yeniden doğrular.
+
+## 6. Form motoru
+
+- Sunucu, form tipine göre bir **şema** döndürür.
+- App sabit bir widget setiyle çizer:
+  `text`, `textarea`, `number`, `boolean`, `select`, `multiselect`, `date`, `lines`, `signature`.
+- Yeni sektör alanları çoğu zaman app güncellemesi gerektirmeden eklenebilir.
+- Sunucu, alanların zorunlu/readonly/görünür olmasını ve son doğrulamayı yönetir.
+
+## 7. Offline stratejisi
+
+- İşler, form şemaları, sözlükler ve kullanıcı profili önbelleklenir.
+- Form/imza/foto outbox'a yazılır; bağlantı gelince gönderilir.
+- Her mutasyonda `client_uuid` / `Idempotency-Key`.
+- `expected_write_date` ile çakışma; `409` + sunucu kaydı.
+- `updated_since` ile delta çekme.
+- Fotoğraflar cihazda sıkıştırılır (~300 KB hedef).
+
+## 8. Medya, GPS, push
+
+- **Medya:** kamera, sıkıştırma, yükleme kuyruğu; `ir.attachment` + metadata.
+- **GPS:** vardiya başlat/durdur; arka plan konum; 5 dakikalık ping.
+- **Push:** Expo Notifications; cihaz token'ı tenant bazında saklanır.
+
+## 9. Güvenlik
+
+- TLS zorunlu; HSTS.
+- Token yalnız SecureStore'da; loglarda yok.
+- DB'de token hash'i; `hmac.compare_digest`.
+- Login rate limit; Odoo `_check_credentials` gecikmesi.
+- Cihaz listesi + iptal.
+- `list_db=False`, `dbfilter`, master password (Odoo tarafı).
+- DB portu dışarı kapalı; tenant DB user'ı en az yetki.
+- KVKK: konum/fotoğraf için aydınlatma, saklama, silme.
+
+## 10. Dağıtım
+
+- **Android:** EAS Build → AAB → Google Play (iç/closed testing).
+- **iOS:** EAS Build → IPA → App Store Connect/TestFlight; uzun vadede unlisted/public App Store.
+- **Güncelleme:** EAS Update (JS) + mağaza sürümü (native).
+- **Sürüm uyumluluğu:** `min_app_version` ile zorunlu güncelleme; API `v1` sabit.
+
+## 11. Sıradaki adımlar
+
+1. Gerçek API istemcisi (`login`, `jobs`, `forms`, `sign`).
+2. SQLite + outbox + çakışma yönetimi.
+3. Gerçek imza canvas'ı, kamera, GPS.
+4. Push + EAS Build.
