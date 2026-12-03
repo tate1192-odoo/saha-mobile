@@ -11,41 +11,49 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import * as Network from 'expo-network';
 
-import { mockApi } from '@/src/api/mock';
+import { rawApi } from '@/src/api/raw';
 import { useAuthStore } from '@/src/auth/store';
 import { cacheForm, cacheJob } from './cache';
+import { isNetworkError } from './errors';
 import {
+  clearFailedOperations,
   getOutbox,
+  markOperationAttempt,
+  markOperationFailed,
   OutboxOperation,
   removeOperation,
+  retryFailedOperations,
   subscribeOutbox,
 } from './outbox';
 
 interface SyncContextValue {
   online: boolean;
   pending: number;
+  failed: number;
   syncing: boolean;
   lastError: string | null;
   syncNow: () => void;
+  retryFailed: () => void;
+  clearFailed: () => void;
 }
 
 const SyncContext = createContext<SyncContextValue | null>(null);
 
 async function processOperation(operation: OutboxOperation): Promise<void> {
   if (operation.type === 'job.status') {
-    const job = await mockApi.updateJobStatus(operation.jobId, operation.action);
+    const job = await rawApi.updateJobStatus(operation.jobId, operation.action);
     await cacheJob(job);
     return;
   }
 
   if (operation.type === 'form.save') {
-    const form = await mockApi.saveForm(operation.formId, operation.fields);
+    const form = await rawApi.saveForm(operation.formId, operation.fields);
     await cacheForm(form);
     return;
   }
 
   if (operation.type === 'form.sign') {
-    const form = await mockApi.signForm(
+    const form = await rawApi.signForm(
       operation.formId,
       operation.signType,
       operation.name,
@@ -55,15 +63,19 @@ async function processOperation(operation: OutboxOperation): Promise<void> {
   }
 
   if (operation.type === 'form.complete') {
-    const form = await mockApi.completeForm(operation.formId);
+    const form = await rawApi.completeForm(operation.formId);
     await cacheForm(form);
     return;
   }
 
   if (operation.type === 'form.close') {
-    const form = await mockApi.closeForm(operation.formId);
+    const form = await rawApi.closeForm(operation.formId);
     await cacheForm(form);
   }
+}
+
+function retryDelay(attempts: number): number {
+  return Math.min(60_000, 5_000 * 2 ** attempts);
 }
 
 export function SyncProvider({ children }: PropsWithChildren) {
@@ -74,13 +86,15 @@ export function SyncProvider({ children }: PropsWithChildren) {
   const token = useAuthStore((state) => state.token);
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(0);
+  const [failed, setFailed] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
   const syncingRef = useRef(false);
 
   const refreshPending = useCallback(async () => {
     const operations = await getOutbox();
-    setPending(operations.length);
+    setPending(operations.filter((item) => !item.failed).length);
+    setFailed(operations.filter((item) => item.failed).length);
   }, []);
 
   const flush = useCallback(async () => {
@@ -89,6 +103,7 @@ export function SyncProvider({ children }: PropsWithChildren) {
     const operations = await getOutbox();
     if (operations.length === 0) {
       setPending(0);
+      setFailed(0);
       return;
     }
 
@@ -96,17 +111,40 @@ export function SyncProvider({ children }: PropsWithChildren) {
     setSyncing(true);
     setLastError(null);
 
-    let failed = false;
+    let changed = false;
+    let networkError = false;
+    const now = Date.now();
+
     for (const operation of operations) {
+      if (operation.failed) continue;
+      if (
+        operation.nextAttemptAt &&
+        new Date(operation.nextAttemptAt).getTime() > now
+      ) {
+        continue;
+      }
+
       try {
         await processOperation(operation);
         await removeOperation(operation.id);
+        changed = true;
       } catch (caught) {
-        failed = true;
-        setLastError(
-          caught instanceof Error ? caught.message : 'Senkronizasyon başarısız.',
-        );
-        break;
+        const message =
+          caught instanceof Error ? caught.message : 'Senkronizasyon başarısız.';
+
+        if (isNetworkError(caught)) {
+          await markOperationAttempt(
+            operation.id,
+            message,
+            retryDelay(operation.attempts ?? 0),
+          );
+          setLastError(message);
+          networkError = true;
+          break;
+        }
+
+        await markOperationFailed(operation.id, message);
+        changed = true;
       }
     }
 
@@ -114,8 +152,12 @@ export function SyncProvider({ children }: PropsWithChildren) {
     setSyncing(false);
     await refreshPending();
 
-    if (!failed) {
+    if (changed) {
       void queryClient.invalidateQueries();
+    }
+
+    if (networkError) {
+      setLastError((current) => current ?? 'Bağlantı bekleniyor.');
     }
   }, [online, queryClient, refreshPending, token]);
 
@@ -124,7 +166,7 @@ export function SyncProvider({ children }: PropsWithChildren) {
     return subscribeOutbox(() => {
       void refreshPending();
     });
-  }, [refreshPending]);
+  }, [refreshPending, token]);
 
   useEffect(() => {
     if (online && token && pending > 0) {
@@ -132,17 +174,40 @@ export function SyncProvider({ children }: PropsWithChildren) {
     }
   }, [flush, online, pending, token]);
 
+  // Retry delayed operations while the app stays online.
+  useEffect(() => {
+    if (!online || !token) return;
+    const timer = setInterval(() => {
+      void flush();
+    }, 10_000);
+    return () => clearInterval(timer);
+  }, [flush, online, token]);
+
   const value = useMemo<SyncContextValue>(
     () => ({
       online,
       pending,
+      failed,
       syncing,
       lastError,
       syncNow: () => {
         void flush();
       },
+      retryFailed: () => {
+        void (async () => {
+          await retryFailedOperations();
+          await refreshPending();
+          await flush();
+        })();
+      },
+      clearFailed: () => {
+        void (async () => {
+          await clearFailedOperations();
+          await refreshPending();
+        })();
+      },
     }),
-    [flush, lastError, online, pending, syncing],
+    [failed, flush, lastError, online, pending, refreshPending, syncing],
   );
 
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;

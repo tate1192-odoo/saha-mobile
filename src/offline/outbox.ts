@@ -1,35 +1,28 @@
 import type { FormValue } from '@/src/api/types';
 import { getLocal, setLocal } from '@/src/storage/local';
-import { OUTBOX_KEY } from './keys';
+import { outboxKey } from './keys';
+import { getOfflineScope } from './scope';
 
 export type JobAction = 'start' | 'done' | 'cancel';
 export type FormSignType = 'customer' | 'staff';
 
-export type OutboxOperation =
-  | {
-      id: string;
-      type: 'job.status';
-      jobId: number;
-      action: JobAction;
-      createdAt: string;
-    }
-  | {
-      id: string;
-      type: 'form.save';
-      formId: number;
-      fields: Record<string, FormValue>;
-      createdAt: string;
-    }
-  | {
-      id: string;
-      type: 'form.sign';
-      formId: number;
-      signType: FormSignType;
-      name: string;
-      createdAt: string;
-    }
-  | { id: string; type: 'form.complete'; formId: number; createdAt: string }
-  | { id: string; type: 'form.close'; formId: number; createdAt: string };
+interface OutboxBase {
+  id: string;
+  createdAt: string;
+  attempts?: number;
+  lastError?: string;
+  failed?: boolean;
+  nextAttemptAt?: string;
+}
+
+export type OutboxOperation = OutboxBase &
+  (
+    | { type: 'job.status'; jobId: number; action: JobAction }
+    | { type: 'form.save'; formId: number; fields: Record<string, FormValue> }
+    | { type: 'form.sign'; formId: number; signType: FormSignType; name: string }
+    | { type: 'form.complete'; formId: number }
+    | { type: 'form.close'; formId: number }
+  );
 
 type Listener = () => void;
 
@@ -46,19 +39,22 @@ export function subscribeOutbox(listener: Listener): () => void {
 }
 
 export async function getOutbox(): Promise<OutboxOperation[]> {
-  const raw = await getLocal(OUTBOX_KEY);
+  if (!getOfflineScope()) return [];
+
+  const raw = await getLocal(outboxKey());
   if (!raw) return [];
 
   try {
     const parsed = JSON.parse(raw) as OutboxOperation[];
     return Array.isArray(parsed) ? parsed : [];
-  } catch {
+  } catch (error) {
+    console.warn('[offline] Corrupt outbox ignored', error);
     return [];
   }
 }
 
 async function writeOutbox(items: OutboxOperation[]): Promise<void> {
-  await setLocal(OUTBOX_KEY, JSON.stringify(items));
+  await setLocal(outboxKey(), JSON.stringify(items));
   notify();
 }
 
@@ -94,6 +90,51 @@ export function removeOperation(id: string): Promise<void> {
   });
 }
 
-export async function clearOutbox(): Promise<void> {
-  await writeOutbox([]);
+export function markOperationFailed(id: string, message: string): Promise<void> {
+  return mutate((items) => {
+    const operation = items.find((item) => item.id === id);
+    if (!operation) return;
+    operation.failed = true;
+    operation.lastError = message;
+    operation.attempts = (operation.attempts ?? 0) + 1;
+  });
+}
+
+export function markOperationAttempt(
+  id: string,
+  message: string,
+  retryDelayMs: number,
+): Promise<void> {
+  return mutate((items) => {
+    const operation = items.find((item) => item.id === id);
+    if (!operation) return;
+    operation.attempts = (operation.attempts ?? 0) + 1;
+    operation.lastError = message;
+    operation.nextAttemptAt = new Date(Date.now() + retryDelayMs).toISOString();
+  });
+}
+
+export function retryFailedOperations(): Promise<void> {
+  return mutate((items) => {
+    items.forEach((item) => {
+      if (!item.failed) return;
+      item.failed = false;
+      item.lastError = undefined;
+      item.attempts = 0;
+      item.nextAttemptAt = undefined;
+    });
+  });
+}
+
+export function clearFailedOperations(): Promise<void> {
+  return mutate((items) => {
+    const remaining = items.filter((item) => !item.failed);
+    items.splice(0, items.length, ...remaining);
+  });
+}
+
+export function clearOutbox(): Promise<void> {
+  return mutate((items) => {
+    items.splice(0, items.length);
+  });
 }

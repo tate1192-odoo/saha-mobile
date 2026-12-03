@@ -41,3 +41,13 @@ export async function removeLocal(key: string): Promise<void> {
   const db = await getDatabase();
   await db.runAsync('DELETE FROM kv WHERE key = ?', key);
 }
+export async function listLocalKeys(prefix: string): Promise<string[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ key: string }>(
+    'SELECT key FROM kv WHERE substr(key, 1, ?) = ?',
+    prefix.length,
+    prefix,
+  );
+  return rows.map((row) => row.key);
+}
+

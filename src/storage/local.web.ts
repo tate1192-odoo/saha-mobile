@@ -14,3 +14,14 @@ export async function setLocal(key: string, value: string): Promise<void> {
 export async function removeLocal(key: string): Promise<void> {
   storage()?.removeItem(key);
 }
+export async function listLocalKeys(prefix: string): Promise<string[]> {
+  const store = storage();
+  if (!store) return [];
+  const keys: string[] = [];
+  for (let index = 0; index < store.length; index += 1) {
+    const key = store.key(index);
+    if (key?.startsWith(prefix)) keys.push(key);
+  }
+  return keys;
+}
+

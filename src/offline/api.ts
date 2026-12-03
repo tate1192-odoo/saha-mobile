@@ -5,10 +5,18 @@ import type {
   Job,
   JobFilter,
 } from '@/src/api/types';
-import { mockApi } from '@/src/api/mock';
-import { cacheForm, cacheJob, readCache, writeCache } from '@/src/offline/cache';
+import { rawApi } from '@/src/api/raw';
+import {
+  cacheForm,
+  cacheFormDetail,
+  cacheJob,
+  cacheJobDetail,
+  readCache,
+  writeCache,
+} from '@/src/offline/cache';
 import { cacheKeys } from '@/src/offline/keys';
-import { isNetworkError, isOnline } from '@/src/offline/network';
+import { isNetworkError } from './errors';
+import { isOnline } from '@/src/offline/network';
 import {
   createOperationId,
   enqueueOperation,
@@ -69,7 +77,7 @@ async function queueFormOperation(operation: FormOperation): Promise<FormDetail>
 }
 
 export const offlineApi = {
-  ...mockApi,
+  ...rawApi,
 
   async listJobs(filter: JobFilter): Promise<Job[]> {
     if (!(await isOnline())) {
@@ -79,9 +87,9 @@ export const offlineApi = {
     }
 
     try {
-      const jobs = await mockApi.listJobs(filter);
+      const jobs = await rawApi.listJobs(filter);
       await writeCache(cacheKeys.jobs(filter), jobs);
-      await Promise.all(jobs.map((job) => cacheJob(job)));
+      await Promise.all(jobs.map((job) => cacheJobDetail(job)));
       return jobs;
     } catch (error) {
       const cached = await cachedJobs(filter);
@@ -98,7 +106,7 @@ export const offlineApi = {
     }
 
     try {
-      const job = await mockApi.getJob(id);
+      const job = await rawApi.getJob(id);
       await cacheJob(job);
       return job;
     } catch (error) {
@@ -112,7 +120,7 @@ export const offlineApi = {
     if (!(await isOnline())) return queueJobStatus(id, action);
 
     try {
-      const job = await mockApi.updateJobStatus(id, action);
+      const job = await rawApi.updateJobStatus(id, action);
       await cacheJob(job);
       return job;
     } catch (error) {
@@ -129,9 +137,9 @@ export const offlineApi = {
     }
 
     try {
-      const forms = await mockApi.listForms(filter);
+      const forms = await rawApi.listForms(filter);
       await writeCache(cacheKeys.forms(filter), forms);
-      await Promise.all(forms.map((form) => cacheForm(form)));
+      await Promise.all(forms.map((form) => cacheFormDetail(form)));
       return forms;
     } catch (error) {
       const cached = await cachedForms(filter);
@@ -148,7 +156,7 @@ export const offlineApi = {
     }
 
     try {
-      const form = await mockApi.getForm(id);
+      const form = await rawApi.getForm(id);
       await cacheForm(form);
       return form;
     } catch (error) {
@@ -170,7 +178,7 @@ export const offlineApi = {
     if (!(await isOnline())) return queueFormOperation(operation);
 
     try {
-      const form = await mockApi.saveForm(id, fields);
+      const form = await rawApi.saveForm(id, fields);
       await cacheForm(form);
       return form;
     } catch (error) {
@@ -192,7 +200,7 @@ export const offlineApi = {
     if (!(await isOnline())) return queueFormOperation(operation);
 
     try {
-      const form = await mockApi.signForm(id, signType, name);
+      const form = await rawApi.signForm(id, signType, name);
       await cacheForm(form);
       return form;
     } catch (error) {
@@ -212,7 +220,7 @@ export const offlineApi = {
     if (!(await isOnline())) return queueFormOperation(operation);
 
     try {
-      const form = await mockApi.completeForm(id);
+      const form = await rawApi.completeForm(id);
       await cacheForm(form);
       return form;
     } catch (error) {
@@ -232,7 +240,7 @@ export const offlineApi = {
     if (!(await isOnline())) return queueFormOperation(operation);
 
     try {
-      const form = await mockApi.closeForm(id);
+      const form = await rawApi.closeForm(id);
       await cacheForm(form);
       return form;
     } catch (error) {

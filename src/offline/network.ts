@@ -12,8 +12,3 @@ export async function isOnline(): Promise<boolean> {
     return true;
   }
 }
-
-export function isNetworkError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  return /network|fetch|offline|timeout|internet/i.test(error.message);
-}

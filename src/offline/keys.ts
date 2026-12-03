@@ -1,13 +1,16 @@
 import type { FormFilter, JobFilter } from '@/src/api/types';
+import { scopePrefix } from './scope';
 
 export const JOB_FILTERS: JobFilter[] = ['today', 'upcoming', 'all'];
 export const FORM_FILTERS: FormFilter[] = ['open', 'done', 'all'];
 
 export const cacheKeys = {
-  jobs: (filter: JobFilter) => `saha.cache.jobs.${filter}`,
-  job: (id: number) => `saha.cache.job.${id}`,
-  forms: (filter: FormFilter) => `saha.cache.forms.${filter}`,
-  form: (id: number) => `saha.cache.form.${id}`,
+  jobs: (filter: JobFilter) => `${scopePrefix()}cache.jobs.${filter}`,
+  job: (id: number) => `${scopePrefix()}cache.job.${id}`,
+  forms: (filter: FormFilter) => `${scopePrefix()}cache.forms.${filter}`,
+  form: (id: number) => `${scopePrefix()}cache.form.${id}`,
 };
 
-export const OUTBOX_KEY = 'saha.outbox.v1';
+export function outboxKey(): string {
+  return `${scopePrefix()}outbox.v1`;
+}

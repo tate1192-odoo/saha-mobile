@@ -37,7 +37,7 @@ veya doğrudan **Demo olarak gir** butonu.
 - **Form detayı:** şema tabanlı pest / dezenfeksiyon / yağlı kanal alanları; satır ekleme; demo müşteri/personel imzası; **Kaydet**, **Formu tamamla**, **Formu kapat**.
 - **Profil:** tenant, yetenekler, sürüm, mock API bilgisi, çıkış.
 - **Karanlık mod:** sistem temasını izler veya Profil’den **Sistem / Açık / Koyu** seçilir; seçim hatırlanır.
-- **Offline:** iş/form önbelleği (native SQLite, web localStorage); durum/form/imza işlemleri outbox’a alınır ve bağlantı gelince otomatik senkronize olur.
+- **Offline:** kullanıcı/tenant kapsamlı önbellek (native SQLite, web localStorage); logout’ta temizlenir. Durum/form/imza işlemleri outbox’a alınır; bağlantı gelince otomatik senkronize olur. Kalıcı hatalar ayrı “başarısız” listesine düşer; Tekrar dene/Temizle.
 
 ## Ekranlar
 
@@ -62,6 +62,7 @@ Offline:
 
 <p>
   <img src="docs/screenshots/offline-banner.png" width="210" alt="Çevrimdışı ve bekleyen işlem" />
+  <img src="docs/screenshots/offline-failed.png" width="210" alt="Başarısız işlem kuyruğu" />
 </p>
 
 Koyu tema:

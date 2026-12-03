@@ -5,22 +5,33 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { useSync } from '@/src/offline/SyncProvider';
 
 export function OfflineBanner() {
-  const { online, pending, syncing, lastError, syncNow } = useSync();
+  const {
+    online,
+    pending,
+    failed,
+    syncing,
+    lastError,
+    syncNow,
+    retryFailed,
+    clearFailed,
+  } = useSync();
   const { isDark } = useTheme();
   const styles = isDark ? darkStyles : lightStyles;
 
-  if (online && pending === 0 && !lastError) return null;
+  if (online && pending === 0 && failed === 0 && !lastError) return null;
 
   const offline = !online;
   const title = offline
-    ? pending > 0
-      ? `Çevrimdışı · ${pending} bekleyen işlem`
-      : 'Çevrimdışı'
-    : syncing
-      ? 'Senkronize ediliyor…'
-      : lastError
-        ? 'Senkronizasyon hatası'
-        : `${pending} işlem senkronize edilecek`;
+    ? `Çevrimdışı${pending > 0 ? ` · ${pending} bekleyen` : ''}${
+        failed > 0 ? ` · ${failed} başarısız` : ''
+      }`
+    : failed > 0
+      ? `${failed} işlem başarısız`
+      : syncing
+        ? 'Senkronize ediliyor…'
+        : lastError
+          ? 'Senkronizasyon hatası'
+          : `${pending} işlem senkronize edilecek`;
 
   return (
     <View style={[styles.banner, offline ? styles.bannerOffline : null]}>
@@ -35,6 +46,21 @@ export function OfflineBanner() {
 
       {syncing ? (
         <ActivityIndicator size="small" color={styles.title.color} />
+      ) : failed > 0 ? (
+        <View style={styles.actionRow}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={retryFailed}
+            style={styles.action}>
+            <Text style={styles.actionText}>Tekrar dene</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={clearFailed}
+            style={styles.secondaryAction}>
+            <Text style={styles.secondaryActionText}>Temizle</Text>
+          </Pressable>
+        </View>
       ) : online ? (
         <Pressable
           accessibilityRole="button"
@@ -76,6 +102,10 @@ const createStyles = (colors: AppColors) =>
       fontSize: 10,
       color: colors.muted,
     },
+    actionRow: {
+      flexDirection: 'row',
+      gap: spacing.xs,
+    },
     action: {
       paddingHorizontal: spacing.md,
       paddingVertical: 6,
@@ -86,6 +116,19 @@ const createStyles = (colors: AppColors) =>
       fontSize: 11,
       fontWeight: '700',
       color: colors.onPrimary,
+    },
+    secondaryAction: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: 6,
+      borderRadius: radius.pill,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    secondaryActionText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.text,
     },
   });
 

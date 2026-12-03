@@ -111,9 +111,11 @@ Sunucu her istekte yetkiyi yeniden doğrular.
 
 - İşler, form şemaları, sözlükler ve kullanıcı profili önbelleklenir.
 - Native'de `expo-sqlite`, web'de `localStorage` anahtar-değer deposu kullanılır.
+- Anahtarlar tenant + kullanıcı kapsamlıdır (`saha.<tenant>.<user>.*`); logout ve süresi geçmiş oturum bu kapsamı temizler.
 - Form/imza/foto outbox'a yazılır; bağlantı gelince gönderilir.
 - TanStack Query `networkMode: 'always'`; çevrimdışı mutation'lar pause edilmez, offline API'ye düşer.
-- `OfflineBanner` bekleyen işlem sayısını gösterir; bağlantı gelince `SyncProvider` kuyruğu otomatik işler.
+- `SyncProvider` kuyruğun tamamını işler. Ağ hataları exponential backoff (`nextAttemptAt`) ile bekletilir; 4xx/iş kuralı hataları ayrı “başarısız” listesine alınır ve kuyruğu kilitlemez.
+- `OfflineBanner`: bekleyen/başarısız sayısı, `Senkronize et`, `Tekrar dene`, `Temizle`.
 - Her mutasyonda `client_uuid` / `Idempotency-Key` (gerçek API için).
 - `expected_write_date` ile çakışma; `409` + sunucu kaydı.
 - `updated_since` ile delta çekme.
