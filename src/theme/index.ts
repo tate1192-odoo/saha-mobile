@@ -1,10 +1,43 @@
-export const colors = {
+export type ThemeMode = 'system' | 'light' | 'dark';
+export type ColorScheme = 'light' | 'dark';
+
+export interface AppColors {
+  primary: string;
+  primaryDark: string;
+  primarySoft: string;
+  onPrimary: string;
+  accent: string;
+  background: string;
+  surface: string;
+  surfaceAlt: string;
+  text: string;
+  muted: string;
+  border: string;
+  success: string;
+  successSoft: string;
+  warning: string;
+  warningSoft: string;
+  danger: string;
+  dangerSoft: string;
+  info: string;
+  infoSoft: string;
+  white: string;
+  black: string;
+  overlay: string;
+  inputBackground: string;
+  signatureBackground: string;
+  shadow: string;
+}
+
+export const lightColors: AppColors = {
   primary: '#0F766E',
   primaryDark: '#115E59',
   primarySoft: '#CCFBF1',
+  onPrimary: '#FFFFFF',
   accent: '#F59E0B',
   background: '#F4F6F8',
   surface: '#FFFFFF',
+  surfaceAlt: '#F8FAFC',
   text: '#0F172A',
   muted: '#64748B',
   border: '#E2E8F0',
@@ -18,7 +51,39 @@ export const colors = {
   infoSoft: '#DBEAFE',
   white: '#FFFFFF',
   black: '#000000',
-} as const;
+  overlay: 'rgba(15, 23, 42, 0.45)',
+  inputBackground: '#FFFFFF',
+  signatureBackground: '#F4F6F8',
+  shadow: '#0F172A',
+};
+
+export const darkColors: AppColors = {
+  primary: '#0D9488',
+  primaryDark: '#5EEAD4',
+  primarySoft: '#134E4A',
+  onPrimary: '#FFFFFF',
+  accent: '#FBBF24',
+  background: '#0B1220',
+  surface: '#111827',
+  surfaceAlt: '#0F172A',
+  text: '#E5E7EB',
+  muted: '#94A3B8',
+  border: '#1F2937',
+  success: '#4ADE80',
+  successSoft: '#14532D',
+  warning: '#FBBF24',
+  warningSoft: '#78350F',
+  danger: '#F87171',
+  dangerSoft: '#7F1D1D',
+  info: '#60A5FA',
+  infoSoft: '#1E3A8A',
+  white: '#FFFFFF',
+  black: '#000000',
+  overlay: 'rgba(0, 0, 0, 0.6)',
+  inputBackground: '#0F172A',
+  signatureBackground: '#0B1220',
+  shadow: '#000000',
+};
 
 export const spacing = {
   xs: 4,
@@ -38,9 +103,9 @@ export const radius = {
 } as const;
 
 export const shadow = {
-  shadowColor: '#0F172A',
+  shadowColor: '#000000',
   shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.06,
+  shadowOpacity: 0.08,
   shadowRadius: 8,
   elevation: 2,
 } as const;

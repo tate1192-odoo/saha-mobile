@@ -33,4 +33,9 @@ html, body {
 body {
   overscroll-behavior: none;
 }
+@media (prefers-color-scheme: dark) {
+  html, body {
+    background-color: #0B1220;
+  }
+}
 `;

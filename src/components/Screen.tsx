@@ -1,7 +1,9 @@
 import { PropsWithChildren } from 'react';
 import { StyleSheet, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '@/src/theme';
+
+import { AppColors, darkColors, lightColors } from '@/src/theme';
+import { useTheme } from '@/src/theme/ThemeProvider';
 
 type Edge = 'top' | 'right' | 'bottom' | 'left';
 
@@ -11,6 +13,9 @@ interface Props extends PropsWithChildren {
 }
 
 export function Screen({ children, style, edges = ['top', 'left', 'right'] }: Props) {
+  const { isDark } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
+
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
       <View style={[styles.content, style]}>{children}</View>
@@ -18,12 +23,16 @@ export function Screen({ children, style, edges = ['top', 'left', 'right'] }: Pr
   );
 }
 
-const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    flex: 1,
-  },
-});
+const createStyles = (colors: AppColors) =>
+  StyleSheet.create({
+    safe: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      flex: 1,
+    },
+  });
+
+const lightStyles = createStyles(lightColors);
+const darkStyles = createStyles(darkColors);

@@ -1,7 +1,9 @@
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, spacing } from '@/src/theme';
+
+import { AppColors, darkColors, lightColors } from '@/src/theme';
+import { useTheme } from '@/src/theme/ThemeProvider';
 
 interface Props {
   title: string;
@@ -10,6 +12,9 @@ interface Props {
 }
 
 export function AppBar({ title, subtitle, right }: Props) {
+  const { colors, isDark } = useTheme();
+  const styles = isDark ? darkStyles : lightStyles;
+
   const goBack = () => {
     if (router.canGoBack()) {
       router.back();
@@ -44,39 +49,43 @@ export function AppBar({ title, subtitle, right }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  bar: {
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.background,
-    gap: spacing.sm,
-  },
-  back: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  titleWrap: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  subtitle: {
-    marginTop: 1,
-    fontSize: 12,
-    color: colors.muted,
-  },
-  spacer: {
-    width: 36,
-  },
-});
+const createStyles = (colors: AppColors) =>
+  StyleSheet.create({
+    bar: {
+      minHeight: 56,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      backgroundColor: colors.background,
+      gap: 8,
+    },
+    back: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    titleWrap: {
+      flex: 1,
+    },
+    title: {
+      fontSize: 18,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    subtitle: {
+      marginTop: 1,
+      fontSize: 12,
+      color: colors.muted,
+    },
+    spacer: {
+      width: 36,
+    },
+  });
+
+const lightStyles = createStyles(lightColors);
+const darkStyles = createStyles(darkColors);
