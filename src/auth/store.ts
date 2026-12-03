@@ -64,7 +64,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   login: async (input) => {
     const session = await api.login(input);
-    setOfflineScope({ tenant: session.tenant.code, user: session.user.id });
+    const nextScope = { tenant: session.tenant.code, user: session.user.id };
+    const previousScope = getOfflineScope();
+
+    if (
+      previousScope &&
+      (previousScope.tenant !== nextScope.tenant ||
+        previousScope.user !== nextScope.user)
+    ) {
+      await clearOfflineData(previousScope);
+    }
+
+    setOfflineScope(nextScope);
     await saveSession(JSON.stringify(session));
     set({
       token: session.token,

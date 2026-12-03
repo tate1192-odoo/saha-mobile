@@ -14,7 +14,7 @@ import * as Network from 'expo-network';
 import { rawApi } from '@/src/api/raw';
 import { useAuthStore } from '@/src/auth/store';
 import { cacheForm, cacheJob } from './cache';
-import { isNetworkError } from './errors';
+import { flushOutbox } from './flush';
 import {
   clearFailedOperations,
   getOutbox,
@@ -74,9 +74,6 @@ async function processOperation(operation: OutboxOperation): Promise<void> {
   }
 }
 
-function retryDelay(attempts: number): number {
-  return Math.min(60_000, 5_000 * 2 ** attempts);
-}
 
 export function SyncProvider({ children }: PropsWithChildren) {
   const networkState = Network.useNetworkState();
@@ -111,53 +108,24 @@ export function SyncProvider({ children }: PropsWithChildren) {
     setSyncing(true);
     setLastError(null);
 
-    let changed = false;
-    let networkError = false;
-    const now = Date.now();
-
-    for (const operation of operations) {
-      if (operation.failed) continue;
-      if (
-        operation.nextAttemptAt &&
-        new Date(operation.nextAttemptAt).getTime() > now
-      ) {
-        continue;
-      }
-
-      try {
-        await processOperation(operation);
-        await removeOperation(operation.id);
-        changed = true;
-      } catch (caught) {
-        const message =
-          caught instanceof Error ? caught.message : 'Senkronizasyon başarısız.';
-
-        if (isNetworkError(caught)) {
-          await markOperationAttempt(
-            operation.id,
-            message,
-            retryDelay(operation.attempts ?? 0),
-          );
-          setLastError(message);
-          networkError = true;
-          break;
-        }
-
-        await markOperationFailed(operation.id, message);
-        changed = true;
-      }
-    }
+    const result = await flushOutbox({
+      getOperations: async () => operations,
+      process: processOperation,
+      remove: removeOperation,
+      markFailed: markOperationFailed,
+      markAttempt: markOperationAttempt,
+    });
 
     syncingRef.current = false;
     setSyncing(false);
     await refreshPending();
 
-    if (changed) {
+    if (result.succeeded > 0) {
       void queryClient.invalidateQueries();
     }
 
-    if (networkError) {
-      setLastError((current) => current ?? 'Bağlantı bekleniyor.');
+    if (result.networkError) {
+      setLastError(result.lastError ?? 'Bağlantı bekleniyor.');
     }
   }, [online, queryClient, refreshPending, token]);
 

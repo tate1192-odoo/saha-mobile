@@ -54,6 +54,7 @@ export async function getOutbox(): Promise<OutboxOperation[]> {
 }
 
 async function writeOutbox(items: OutboxOperation[]): Promise<void> {
+  if (!getOfflineScope()) return;
   await setLocal(outboxKey(), JSON.stringify(items));
   notify();
 }
