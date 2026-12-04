@@ -1,9 +1,9 @@
 import {
   BLOB_BUDGET_CHARS,
   getLocal,
-  listLocalKeys,
   removeLocal,
   setLocal,
+  sumLocalBytes,
 } from '@/src/storage/local';
 import { blobKey } from './keys';
 import { scopePrefix } from './scope';
@@ -24,14 +24,7 @@ function storageFull(): Error {
 }
 
 export async function blobStoreSize(): Promise<number> {
-  const keys = await listLocalKeys(`${scopePrefix()}blob.`);
-  let total = 0;
-
-  for (const key of keys) {
-    total += (await getLocal(key))?.length ?? 0;
-  }
-
-  return total;
+  return sumLocalBytes(`${scopePrefix()}blob.`);
 }
 
 /**

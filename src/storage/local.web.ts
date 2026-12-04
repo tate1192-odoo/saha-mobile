@@ -28,3 +28,18 @@ export async function listLocalKeys(prefix: string): Promise<string[]> {
   return keys;
 }
 
+/** Sums stored value lengths without leaving the storage layer. */
+export async function sumLocalBytes(prefix: string): Promise<number> {
+  const store = storage();
+  if (!store) return 0;
+
+  let total = 0;
+  for (let index = 0; index < store.length; index += 1) {
+    const key = store.key(index);
+    if (key?.startsWith(prefix)) {
+      total += store.getItem(key)?.length ?? 0;
+    }
+  }
+  return total;
+}
+
