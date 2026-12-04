@@ -13,6 +13,10 @@ vi.mock('@/src/storage/local', () => {
     },
     listLocalKeys: async (prefix: string) =>
       Array.from(store.keys()).filter((key) => key.startsWith(prefix)),
+    sumLocalBytes: async (prefix: string) =>
+      Array.from(store.entries())
+        .filter(([key]) => key.startsWith(prefix))
+        .reduce((total, [, value]) => total + value.length, 0),
   };
 });
 

@@ -54,3 +54,14 @@ export async function listLocalKeys(prefix: string): Promise<string[]> {
   return rows.map((row) => row.key);
 }
 
+/** SQLite sums LENGTH(value) without loading blob payloads into JS memory. */
+export async function sumLocalBytes(prefix: string): Promise<number> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ total: number }>(
+    'SELECT COALESCE(SUM(LENGTH(value)), 0) AS total FROM kv WHERE substr(key, 1, ?) = ?',
+    prefix.length,
+    prefix,
+  );
+  return row?.total ?? 0;
+}
+
