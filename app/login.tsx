@@ -19,6 +19,7 @@ import { useAuthStore } from '@/src/auth/store';
 import { DEMO_MODE } from '@/src/config';
 import { AppColors, darkColors, lightColors, radius, shadow, spacing } from '@/src/theme';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { normalizeServerUrl } from '@/src/utils/url';
 
 type Step = 'server' | 'database' | 'credentials';
 
@@ -49,11 +50,12 @@ export default function LoginScreen() {
 
   async function loadDatabases() {
     setError(null);
-    const value = serverUrl.trim();
+    const value = normalizeServerUrl(serverUrl);
     if (!value) {
       setError('Sunucu adresi zorunlu.');
       return;
     }
+    setServerUrl(value);
 
     setDbLoading(true);
     try {
@@ -82,7 +84,7 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       await login({
-        serverUrl,
+        serverUrl: normalizeServerUrl(serverUrl),
         database,
         email,
         password,
