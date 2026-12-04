@@ -1,13 +1,18 @@
-import { getLocal, listLocalKeys, removeLocal, setLocal } from '@/src/storage/local';
+import {
+  BLOB_BUDGET_CHARS,
+  getLocal,
+  listLocalKeys,
+  removeLocal,
+  setLocal,
+} from '@/src/storage/local';
 import { blobKey } from './keys';
 import { scopePrefix } from './scope';
 
 /**
- * Soft budget for the current tenant/user. Web localStorage is ~5M chars;
- * leave room for cache metadata and the outbox. Native storage is larger, but
- * the same cap keeps the lifecycle predictable across platforms.
+ * Budget for the current tenant/user. Web localStorage is ~5M chars, native
+ * SQLite is much larger; `local.web.ts` / `local.native.ts` provide the value.
  */
-export const MAX_BLOB_STORE_CHARS = 4_000_000;
+export const MAX_BLOB_STORE_CHARS = BLOB_BUDGET_CHARS;
 
 const STORAGE_FULL_MESSAGE =
   'Cihaz depolama alanı dolu. Eski fotoğrafları silip tekrar deneyin.';

@@ -1,3 +1,6 @@
+/** Web localStorage is ~5M characters; leave headroom for cache/outbox. */
+export const BLOB_BUDGET_CHARS = 4_000_000;
+
 function storage(): Storage | null {
   if (typeof window === 'undefined') return null;
   return window.localStorage;

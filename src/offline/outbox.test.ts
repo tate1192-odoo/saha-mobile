@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/src/storage/local', () => {
   const store = new Map<string, string>();
   return {
+    BLOB_BUDGET_CHARS: 4_000_000,
     getLocal: async (key: string) => store.get(key) ?? null,
     setLocal: async (key: string, value: string) => {
       store.set(key, value);
