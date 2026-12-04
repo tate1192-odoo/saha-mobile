@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { BLOB_BUDGET_CHARS as nativeBudget } from '@/src/storage/local.native';
+import { BLOB_BUDGET_CHARS as webBudget } from '@/src/storage/local.web';
 import { ensureBlobBudget, blobStoreSize, MAX_BLOB_STORE_CHARS, saveBlob } from './blobs';
 import { setOfflineScope } from './scope';
 
@@ -50,7 +52,14 @@ describe('blob budget', () => {
     expect(await blobStoreSize()).toBe(80);
   });
 
-  it('keeps room under the web localStorage budget', () => {
-    expect(MAX_BLOB_STORE_CHARS).toBeLessThan(5_000_000);
+  it('uses a smaller web budget and a larger native budget', async () => {
+    expect(webBudget).toBe(4_000_000);
+    expect(nativeBudget).toBe(200_000_000);
+    expect(MAX_BLOB_STORE_CHARS).toBe(webBudget);
+
+    await expect(ensureBlobBudget(100, nativeBudget)).resolves.toBeUndefined();
+    await expect(ensureBlobBudget(webBudget + 1, webBudget)).rejects.toMatchObject(
+      { name: 'QuotaExceededError' },
+    );
   });
 });

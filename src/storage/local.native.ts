@@ -1,5 +1,8 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+/** SQLite has no 5M character quota; keep a high safety cap. */
+export const BLOB_BUDGET_CHARS = 200_000_000;
+
 let dbPromise: Promise<SQLiteDatabase> | null = null;
 
 async function getDatabase(): Promise<SQLiteDatabase> {
