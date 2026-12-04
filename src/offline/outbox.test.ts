@@ -10,6 +10,8 @@ vi.mock('@/src/storage/local', () => {
     removeLocal: async (key: string) => {
       store.delete(key);
     },
+    listLocalKeys: async (prefix: string) =>
+      Array.from(store.keys()).filter((key) => key.startsWith(prefix)),
   };
 });
 
@@ -20,6 +22,7 @@ vi.mock('./keys', () => ({
 
 vi.mock('./scope', () => ({
   getOfflineScope: () => ({ tenant: 'test', user: 1 }),
+  scopePrefix: () => 'test.',
 }));
 
 import { readBlob, saveBlob } from './blobs';
